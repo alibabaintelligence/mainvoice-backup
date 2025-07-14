@@ -1,0 +1,6 @@
+# flyctl launch added from .gitignore
+**/.env.local
+**/.venv
+**/venv
+**/.DS_Store
+fly.toml
