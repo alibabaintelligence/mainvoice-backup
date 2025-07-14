@@ -296,17 +296,29 @@ def find_best_match(description: str, items: List[OrderItem]) -> Optional[OrderI
     if not items:
         return None
 
+    # First try to match just against item names for better accuracy
+    item_names = [item.name for item in items]
+    result = process.extractOne(
+        description.lower(), [name.lower() for name in item_names], score_cutoff=60)
+    
+    if result:
+        matched_name, confidence_score, index = result
+        matched_item = items[index]
+        logger.info(
+            f"[FUZZY MATCH] 🗣️  Description: '{description}', Matched item: {matched_item.name} (score: {confidence_score})")
+        return matched_item
+    
+    # If no good match on names, try with full descriptions
     descriptions = [f"{item.name} {item.description}" for item in items]
     result = process.extractOne(
         description.lower(), descriptions, score_cutoff=50)
 
     if result:
         matched_desc, confidence_score, index = result
-        for item in items:
-            if f"{item.name} {item.description}" == matched_desc:
-                logger.info(
-                    f"[FUZZY MATCH] 🗣️  Description: '{description}', Matched item: {item.name}")
-                return item
+        matched_item = items[index]
+        logger.info(
+            f"[FUZZY MATCH] 🗣️  Description: '{description}', Matched item: {matched_item.name} via full description")
+        return matched_item
 
     logger.warning(
         f"[FUZZY MATCH] 🗣️  No match found for description: '{description}'")
@@ -441,7 +453,7 @@ REGLAS:
         """Add an item to the customer's order. If an identical item already exists, its quantity will be increased."""
         # Validate parameters
         if not item_name or item_name.strip() == "":
-            return "No pude entender qué artículo quieres agregar. ¿Podrías repetir el nombre del producto?"
+            return "¿Qué me dijiste que querías? No te escuché bien."
         
         if quantity is None or quantity <= 0:
             quantity = 1
@@ -454,9 +466,9 @@ REGLAS:
             if not match:
                 suggestions = suggest_similar_items(item_name, self.menu_data)
                 if suggestions:
-                    return f"No pude encontrar '{item_name}'. ¿Quisiste decir: {', '.join(suggestions)}?"
+                    return f"No tenemos '{item_name}', pero sí tenemos: {', '.join(suggestions)}. ¿Cuál te pongo?"
                 else:
-                    return f"Lo siento, '{item_name}' no está disponible."
+                    return f"No manejamos '{item_name}' aquí."
 
             _, matched_name, _ = match
 
@@ -507,11 +519,11 @@ REGLAS:
                         [f"{item.quantity}x {item.name}" for item in self.call_state.items])
                     logger.warning(
                         f"[TOOL WARNING] ⚠️ Could not find item to modify with description: '{item_description}'")
-                    return f"No pude identificar qué artículo modificar. Tu orden actual tiene: {items_list}. ¿Podrías ser más específico?"
+                    return f"¿Cuál de estos quieres cambiar? Tienes: {items_list}"
                 else:
                     logger.warning(
                         f"[TOOL WARNING] ⚠️ modify_order called with no items in order.")
-                    return "Aún no tienes artículos en tu orden. ¿Te gustaría agregar algo?"
+                    return "Todavía no has pedido nada. ¿Qué te pongo?"
 
             # Apply the modification
             original_description = target_item.description
@@ -551,7 +563,7 @@ REGLAS:
             if not target_item:
                 logger.warning(
                     f"[TOOL WARNING] ⚠️ Could not find item to remove with description: '{item_description}'")
-                return "No pude encontrar ese artículo en tu orden. ¿Podrías ser más específico sobre lo que te gustaría eliminar?"
+                return "No veo eso en tu pedido. ¿Qué querías quitar exactamente?"
 
             if target_item.quantity <= quantity:
                 # Remove completely
@@ -684,12 +696,12 @@ REGLAS:
                 errors = validation_result["errors"]
                 logger.warning(
                     f"[CONFIRMATION] 🚫🚫🚫 Validation failed with errors: {errors}")
-                return f"Necesito aclarar algunas cosas sobre tu orden: {'; '.join(errors)}. ¿Podrías ayudarme a solucionar estos problemas?"
+                return f"Espera, hay un problema: {'; '.join(errors)}. ¿Me ayudas a arreglarlo?"
 
         except Exception as e:
             logger.error(
                 f"[CONFIRMATION ERROR] 💀💀💀 Order confirmation failed: {e}")
-            return "Estoy teniendo problemas para confirmar tu orden en este momento. Permíteme repetir lo que tienes y podemos intentarlo de nuevo."
+            return "Déjame ver... parece que hay un problema con el sistema. ¿Te repito tu orden?"
 
     async def _log_confirmed_order(self, validated_order: Dict[str, Any]) -> None:
         """

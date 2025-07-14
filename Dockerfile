@@ -21,4 +21,4 @@ RUN mkdir -p calls
 EXPOSE 8080
 
 # Run the agent
-CMD ["python", "agent.py"]
+CMD ["python", "agent.py", "start"]
