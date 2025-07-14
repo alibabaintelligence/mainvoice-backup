@@ -1,0 +1,254 @@
+{
+  "session_id": "SrowqUzH2xJqVfRHfdfPD4",
+  "restaurant": "El Buen Sabor",
+  "call_start_time": "2025-07-14T00:28:58.113971",
+  "call_end_time": "2025-07-14T00:31:16.820093",
+  "call_duration_seconds": 138.706109,
+  "customer_info": {
+    "name": "Alex",
+    "phone": "8342870544"
+  },
+  "final_order": {
+    "items_count": 3,
+    "items": [
+      {
+        "name": "Taco al Pastor",
+        "quantity": 1,
+        "description": "sin peticiones especiales"
+      },
+      {
+        "name": "Taco Vegetariano",
+        "quantity": 1,
+        "description": "sin peticiones especiales"
+      },
+      {
+        "name": "Agua de Jamaica",
+        "quantity": 1,
+        "description": "sin peticiones especiales"
+      }
+    ]
+  },
+  "conversation": [
+    {
+      "timestamp": "2025-07-14T00:29:04.142190",
+      "speaker": "user",
+      "message": "Hola, oye,",
+      "elapsed_time": 6.028219
+    },
+    {
+      "timestamp": "2025-07-14T00:29:04.508546",
+      "speaker": "user",
+      "message": "Hola, oye,",
+      "elapsed_time": 6.394575
+    },
+    {
+      "timestamp": "2025-07-14T00:29:05.420494",
+      "speaker": "user",
+      "message": "¿qué te puedo hacer",
+      "elapsed_time": 7.306523
+    },
+    {
+      "timestamp": "2025-07-14T00:29:06.020308",
+      "speaker": "user",
+      "message": "¿qué? ¿Te puedo hacer un pedido?",
+      "elapsed_time": 7.906337
+    },
+    {
+      "timestamp": "2025-07-14T00:29:18.319106",
+      "speaker": "user",
+      "message": "No sé",
+      "elapsed_time": 20.205135
+    },
+    {
+      "timestamp": "2025-07-14T00:29:19.343500",
+      "speaker": "user",
+      "message": "No sé un de qué tacos",
+      "elapsed_time": 21.229529
+    },
+    {
+      "timestamp": "2025-07-14T00:29:19.960083",
+      "speaker": "user",
+      "message": "No sé un ¿De qué tacos tienes?",
+      "elapsed_time": 21.846112
+    },
+    {
+      "timestamp": "2025-07-14T00:29:32.108290",
+      "speaker": "user",
+      "message": "¿Cuánto",
+      "elapsed_time": 33.994319
+    },
+    {
+      "timestamp": "2025-07-14T00:29:33.135607",
+      "speaker": "user",
+      "message": "¿Cuánto cuesta el taco vegetariano?",
+      "elapsed_time": 35.021636
+    },
+    {
+      "timestamp": "2025-07-14T00:29:34.131948",
+      "speaker": "user",
+      "message": "¿Cuánto cuesta el taco vegetariano comparado con",
+      "elapsed_time": 36.017977
+    },
+    {
+      "timestamp": "2025-07-14T00:29:35.148626",
+      "speaker": "user",
+      "message": "¿Cuánto cuesta el taco vegetariano comparado con un taco al pastor?",
+      "elapsed_time": 37.034655
+    },
+    {
+      "timestamp": "2025-07-14T00:29:36.129220",
+      "speaker": "user",
+      "message": "¿Cuánto cuesta el taco vegetariano comparado con un taco al pastor?",
+      "elapsed_time": 38.015249
+    },
+    {
+      "timestamp": "2025-07-14T00:29:47.509586",
+      "speaker": "user",
+      "message": "Bueno,",
+      "elapsed_time": 49.395615
+    },
+    {
+      "timestamp": "2025-07-14T00:29:48.537908",
+      "speaker": "user",
+      "message": "Bueno, sí, un taco",
+      "elapsed_time": 50.423937
+    },
+    {
+      "timestamp": "2025-07-14T00:29:49.383653",
+      "speaker": "user",
+      "message": "Bueno, sí, un taco al pastor.",
+      "elapsed_time": 51.269682
+    },
+    {
+      "timestamp": "2025-07-14T00:29:58.518254",
+      "speaker": "user",
+      "message": "Un taco de",
+      "elapsed_time": 60.404283
+    },
+    {
+      "timestamp": "2025-07-14T00:29:59.532914",
+      "speaker": "user",
+      "message": "Un taco de vegetariano",
+      "elapsed_time": 61.418943
+    },
+    {
+      "timestamp": "2025-07-14T00:30:00.326024",
+      "speaker": "user",
+      "message": "Un taco de vegetariano también.",
+      "elapsed_time": 62.212053
+    },
+    {
+      "timestamp": "2025-07-14T00:30:12.659577",
+      "speaker": "user",
+      "message": "¿Qué vías tienes?",
+      "elapsed_time": 74.545606
+    },
+    {
+      "timestamp": "2025-07-14T00:30:13.379219",
+      "speaker": "user",
+      "message": "¿Qué vías tienes?",
+      "elapsed_time": 75.265248
+    },
+    {
+      "timestamp": "2025-07-14T00:30:16.371206",
+      "speaker": "user",
+      "message": "¿Qué",
+      "elapsed_time": 78.257235
+    },
+    {
+      "timestamp": "2025-07-14T00:30:17.392103",
+      "speaker": "user",
+      "message": "¿Qué qué veo",
+      "elapsed_time": 79.278132
+    },
+    {
+      "timestamp": "2025-07-14T00:30:18.376167",
+      "speaker": "user",
+      "message": "¿Qué qué bebidas tienes?",
+      "elapsed_time": 80.262196
+    },
+    {
+      "timestamp": "2025-07-14T00:30:37.811890",
+      "speaker": "user",
+      "message": "No, déjame",
+      "elapsed_time": 99.697919
+    },
+    {
+      "timestamp": "2025-07-14T00:30:38.831545",
+      "speaker": "user",
+      "message": "Una de Jamaica.",
+      "elapsed_time": 100.717574
+    },
+    {
+      "timestamp": "2025-07-14T00:30:49.937427",
+      "speaker": "user",
+      "message": "¿Cómo",
+      "elapsed_time": 111.823456
+    },
+    {
+      "timestamp": "2025-07-14T00:30:50.914300",
+      "speaker": "user",
+      "message": "Confirmar.",
+      "elapsed_time": 112.800329
+    },
+    {
+      "timestamp": "2025-07-14T00:30:51.932459",
+      "speaker": "user",
+      "message": "Confirmar.",
+      "elapsed_time": 113.818488
+    },
+    {
+      "timestamp": "2025-07-14T00:30:58.170060",
+      "speaker": "user",
+      "message": "Ale,",
+      "elapsed_time": 120.056089
+    },
+    {
+      "timestamp": "2025-07-14T00:30:59.211046",
+      "speaker": "user",
+      "message": "Alex y mi número",
+      "elapsed_time": 121.097075
+    },
+    {
+      "timestamp": "2025-07-14T00:30:59.960144",
+      "speaker": "user",
+      "message": "Alex",
+      "elapsed_time": 121.846173
+    },
+    {
+      "timestamp": "2025-07-14T00:30:59.960889",
+      "speaker": "user",
+      "message": "y mi número es 8",
+      "elapsed_time": 121.846918
+    },
+    {
+      "timestamp": "2025-07-14T00:31:00.943433",
+      "speaker": "user",
+      "message": "y mi número es 8 3 4 2",
+      "elapsed_time": 122.829462
+    },
+    {
+      "timestamp": "2025-07-14T00:31:01.923214",
+      "speaker": "user",
+      "message": "y mi número es 8 3 4 2 8 7 0",
+      "elapsed_time": 123.809243
+    },
+    {
+      "timestamp": "2025-07-14T00:31:02.944093",
+      "speaker": "user",
+      "message": "y mi número es 8 3 4 2 8 7 0 5 4",
+      "elapsed_time": 124.830122
+    },
+    {
+      "timestamp": "2025-07-14T00:31:03.303926",
+      "speaker": "user",
+      "message": "y mi número es 8 3 4 2 8 7 0 5 4 4.",
+      "elapsed_time": 125.189955
+    }
+  ],
+  "statistics": {
+    "total_turns": 36,
+    "user_turns": 36,
+    "assistant_turns": 0
+  }
+}

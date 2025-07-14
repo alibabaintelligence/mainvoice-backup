@@ -1,0 +1,16 @@
+livekit-agents
+livekit-plugins-openai
+livekit-plugins-rime
+livekit-plugins-deepgram
+livekit-plugins-silero
+livekit-plugins-groq
+livekit-plugins-google
+# optional, only when using LiveKit's turn detection model
+livekit-plugins-turn-detector
+# optional, only if background voice & noise cancellation is needed
+livekit-plugins-noise-cancellation
+python-dotenv
+groq
+rapidfuzz
+fastapi
+uvicorn

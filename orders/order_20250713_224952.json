@@ -1,0 +1,50 @@
+{
+  "timestamp": "2025-07-13T22:49:52.413532",
+  "restaurant": "Taquería El Buen Sabor",
+  "order": {
+    "customer_name": "Alejandro",
+    "customer_phone": "8342870454",
+    "items": [
+      {
+        "item_id": "taco_asada",
+        "quantity": 2,
+        "modifiers": [],
+        "price": 80
+      },
+      {
+        "item_id": "taco_pastor",
+        "quantity": 1,
+        "modifiers": [],
+        "price": 35
+      },
+      {
+        "item_id": "agua_horchata",
+        "quantity": 1,
+        "modifiers": [],
+        "price": 25
+      }
+    ],
+    "total": 140.0
+  },
+  "call_state": {
+    "user_name": "Alejandro",
+    "user_phone": "8342870454",
+    "raw_items": [
+      {
+        "name": "Taco de Asada",
+        "quantity": 2,
+        "description": "ninguna"
+      },
+      {
+        "name": "Taco al Pastor",
+        "quantity": 1,
+        "description": "ninguna"
+      },
+      {
+        "name": "Agua de Horchata",
+        "quantity": 1,
+        "description": "ninguna"
+      }
+    ]
+  }
+}
