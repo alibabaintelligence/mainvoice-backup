@@ -1,58 +1,23 @@
 {
-  "restaurant_name": "Taquería Pancho",
+  "restaurant_name": "Cafetería Prueba",
   "categories": [
     {
-      "name": "Tacos",
+      "name": "Comidas",
       "items": [
         {
-          "id": "taco_pastor",
-          "name": "Taco al Pastor",
-          "price": 35
-        },
-        {
-          "id": "taco_asada",
-          "name": "Taco de Asada",
-          "price": 40
-        },
-        {
-          "id": "taco_pollo",
-          "name": "Taco de Pollo",
-          "price": 35
-        },
-        {
-          "id": "taco_carnitas",
-          "name": "Taco de Carnitas",
-          "price": 38
-        },
-        {
-          "id": "taco_vegetariano",
-          "name": "Taco Vegetariano",
-          "price": 30
-        }
-      ]
-    },
-    {
-      "name": "Quesadillas",
-      "items": [
-        {
-          "id": "quesadilla_queso",
-          "name": "Quesadilla de Queso",
-          "price": 45
-        },
-        {
-          "id": "quesadilla_champinones",
-          "name": "Quesadilla de Champiñones",
-          "price": 55
-        },
-        {
-          "id": "quesadilla_flor",
-          "name": "Quesadilla de Flor de Calabaza",
+          "id": "hamburguesa",
+          "name": "Hamburguesa",
           "price": 60
         },
         {
-          "id": "quesadilla_pollo",
-          "name": "Quesadilla de Pollo",
-          "price": 65
+          "id": "pizza",
+          "name": "Pizza",
+          "price": 80
+        },
+        {
+          "id": "ensalada",
+          "name": "Ensalada",
+          "price": 40
         }
       ]
     },
@@ -60,63 +25,11 @@
       "name": "Bebidas",
       "items": [
         {
-          "id": "agua_jamaica",
-          "name": "Agua de Jamaica",
-          "price": 25
-        },
-        {
-          "id": "agua_horchata",
-          "name": "Agua de Horchata",
-          "price": 25
-        },
-        {
-          "id": "agua_limon",
-          "name": "Agua de Limón",
+          "id": "bebida",
+          "name": "Bebida",
           "price": 20
-        },
-        {
-          "id": "refresco",
-          "name": "Refresco",
-          "price": 30
-        },
-        {
-          "id": "cafe",
-          "name": "Café de Olla",
-          "price": 35
-        }
-      ]
-    },
-    {
-      "name": "Postres",
-      "items": [
-        {
-          "id": "flan",
-          "name": "Flan Napolitano",
-          "price": 45
-        },
-        {
-          "id": "churros",
-          "name": "Churros con Cajeta",
-          "price": 40
-        },
-        {
-          "id": "pastel_chocolate",
-          "name": "Pastel de Chocolate",
-          "price": 55
         }
       ]
     }
-  ],
-  "modifiers": {
-    "mod_sin_cebolla": "sin cebolla",
-    "mod_sin_cilantro": "sin cilantro",
-    "mod_extra_queso": "extra queso",
-    "mod_extra_salsa": "extra salsa",
-    "mod_salsa_verde": "con salsa verde",
-    "mod_salsa_roja": "con salsa roja",
-    "mod_sin_picante": "sin picante",
-    "mod_con_limon": "con limón",
-    "mod_para_llevar": "para llevar",
-    "mod_sin_sal": "sin sal"
-  }
+  ]
 }
