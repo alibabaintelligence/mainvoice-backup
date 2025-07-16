@@ -5,6 +5,7 @@ livekit-plugins-deepgram
 livekit-plugins-silero
 livekit-plugins-groq
 livekit-plugins-google
+livekit-plugins-elevenlabs
 # optional, only when using LiveKit's turn detection model
 livekit-plugins-turn-detector
 # optional, only if background voice & noise cancellation is needed

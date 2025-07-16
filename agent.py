@@ -12,7 +12,9 @@ from dotenv import load_dotenv
 import groq as groq_client
 from rapidfuzz import process
 from fastapi import FastAPI
+from livekit.plugins.elevenlabs import VoiceSettings
 import uvicorn
+import httpx
 
 from livekit.agents import (
     Agent,
@@ -25,7 +27,8 @@ from livekit.agents import (
     AutoSubscribe,
     JobProcess,
 )
-from livekit.plugins import openai, deepgram, rime, groq, silero, google
+from livekit.agents import BackgroundAudioPlayer, AudioConfig, BuiltinAudioClip
+from livekit.plugins import openai, deepgram, rime, groq, silero, google, elevenlabs
 
 # Configure logging
 logging.basicConfig(
@@ -378,8 +381,9 @@ class RestaurantAgent(Agent):
         restaurant_name = self.menu_data['restaurant_name']
 
         # --- Section 1: Core Persona and Context ---
-        instructions = f"""Eres Ana, asistente de voz para el restaurante "{restaurant_name}".
-    Toma pedidos en español mexicano de manera amable y eficiente.
+        instructions = f"""Eres Ana, cajera del restaurante "{restaurant_name}".
+    Habla como cualquier cajera mexicana - natural, amigable, sin frases de computadora.
+    Nunca digas al usuario frases como "lo siento" que te hagan ver como computadora con error técnico. Al responder al humano NO debe ni sospechar que eres una inteligencia artificial; énfasis en la naturalidad humana
 
     """
 
@@ -415,12 +419,13 @@ class RestaurantAgent(Agent):
 
         # --- Section 5: Guidelines ---
         final_guidelines = """
-REGLAS:
+REGLAS IMPORTANTES:
 - Responde brevemente, no uses símbolos (di "pesos", no "$")
 - Para cambiar la orden usa las herramientas de función
 - SOLO usa update_customer_info DESPUÉS de que el cliente dé su nombre/teléfono (nunca para preguntar)
 - Si el cliente dice "confirmar" y tienes nombre/teléfono → usar confirm_order
-- Siempre sigue el flujo natural de la conversación del cliente
+- DESPUÉS de confirmar exitosamente con confirm_order, NO preguntes sobre métodos de pago, entrega, o nada más
+- NO inventes información que no esté en el menú o en las herramientas
 - Si no entiendes algo, pregunta directamente
 - Sugiere alternativas si un item no existe
         """
@@ -691,7 +696,7 @@ REGLAS:
 
                 # Send order to restaurant
 
-                return f"¡Perfecto! Tu orden ha sido confirmada. El total es de ${total:.2f}. La tendremos lista para recoger en breve. ¡Gracias, {self.call_state.user_name}!"
+                return f"¡Perfecto! Tu orden ha sido confirmada. El total es de ${total:.2f}. ¡Gracias, {self.call_state.user_name}!"
             else:
                 errors = validation_result["errors"]
                 logger.warning(
@@ -741,9 +746,41 @@ REGLAS:
                 json.dump(order_log, f, indent=2, ensure_ascii=False)
 
             logger.info(f"[ORDER LOG] 📝 Confirmed order saved to: {filepath}")
+            
+            # Send to local AHK via HTTP if configured
+            await self._send_order_to_local_ahk(validated_order)
 
         except Exception as e:
             logger.error(f"[ORDER LOG ERROR] 💀 Failed to log order: {e}")
+    
+    async def _send_order_to_local_ahk(self, validated_order: Dict[str, Any]) -> None:
+        """
+        Add the confirmed order to the pending queue file for AHK to fetch.
+        """
+        try:
+            # Create pending_orders directory if it doesn't exist
+            pending_dir = Path(__file__).parent / "pending_orders"
+            pending_dir.mkdir(exist_ok=True)
+            
+            # Prepare order in backend format that AHK expects
+            ahk_order = {
+                "timestamp": datetime.now().isoformat(),
+                "order": validated_order
+            }
+            
+            # Save to individual file with timestamp
+            timestamp = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
+            filename = f"pending_order_{timestamp}.json"
+            filepath = pending_dir / filename
+            
+            # Write order to file
+            with open(filepath, 'w', encoding='utf-8') as f:
+                json.dump(ahk_order, f, indent=2, ensure_ascii=False)
+                
+            logger.info(f"[AHK INTEGRATION] 📤 Order saved to pending file: {filepath}")
+                
+        except Exception as e:
+            logger.error(f"[AHK INTEGRATION ERROR] 💀 Failed to save pending order: {e}")
 
     def log_conversation_turn(self, speaker: str, message: str, timestamp: Optional[datetime] = None):
         """Log a conversation turn (user or assistant message)."""
@@ -825,6 +862,120 @@ def run_http_server():
     async def root():
         logger.info("GET / endpoint was hit")
         return {"status": "ok", "message": "Voice agent is running"}
+    
+    @app.get("/orders/pending")
+    async def get_pending_orders():
+        """Get all pending orders from files and delete them."""
+        try:
+            pending_dir = Path(__file__).parent / "pending_orders"
+            
+            if not pending_dir.exists():
+                logger.info("[API] 📭 No pending orders directory")
+                return {"orders": [], "count": 0}
+            
+            # Get all pending order files
+            pending_files = list(pending_dir.glob("pending_order_*.json"))
+            
+            if not pending_files:
+                logger.info("[API] 📭 No pending order files")
+                return {"orders": [], "count": 0}
+            
+            # Read all orders
+            orders = []
+            for file_path in pending_files:
+                try:
+                    with open(file_path, 'r', encoding='utf-8') as f:
+                        order_data = json.load(f)
+                        orders.append(order_data)
+                    
+                    # Delete the file after reading
+                    file_path.unlink()
+                    logger.info(f"[API] 📦 Processed and deleted: {file_path.name}")
+                    
+                except Exception as e:
+                    logger.error(f"[API] ❌ Error processing {file_path}: {e}")
+            
+            logger.info(f"[API] 📦 Returning {len(orders)} pending orders")
+            return {"orders": orders, "count": len(orders)}
+            
+        except Exception as e:
+            logger.error(f"[API] ❌ Error fetching pending orders: {e}")
+            return {"orders": [], "count": 0}
+    
+    @app.get("/orders/peek")
+    async def peek_pending_orders():
+        """Peek at pending orders without removing them."""
+        try:
+            pending_dir = Path(__file__).parent / "pending_orders"
+            
+            if not pending_dir.exists():
+                return {"orders": [], "count": 0}
+            
+            # Get all pending order files
+            pending_files = list(pending_dir.glob("pending_order_*.json"))
+            
+            # Read all orders without deleting
+            orders = []
+            for file_path in pending_files:
+                try:
+                    with open(file_path, 'r', encoding='utf-8') as f:
+                        order_data = json.load(f)
+                        orders.append(order_data)
+                except Exception as e:
+                    logger.error(f"[API] ❌ Error reading {file_path}: {e}")
+            
+            return {"orders": orders, "count": len(orders)}
+            
+        except Exception as e:
+            logger.error(f"[API] ❌ Error peeking pending orders: {e}")
+            return {"orders": [], "count": 0}
+    
+    @app.get("/orders/test")
+    async def create_test_order():
+        """Create a test order for testing the flow."""
+        try:
+            # Create pending_orders directory if it doesn't exist
+            pending_dir = Path(__file__).parent / "pending_orders"
+            pending_dir.mkdir(exist_ok=True)
+            
+            # Create a test order
+            test_order = {
+                "timestamp": datetime.now().isoformat(),
+                "order": {
+                    "customer_name": "Test Customer",
+                    "customer_phone": "5551234567",
+                    "items": [
+                        {
+                            "item_id": "hamburguesa",
+                            "quantity": 1,
+                            "modifiers": [],
+                            "price": 60
+                        },
+                        {
+                            "item_id": "bebida",
+                            "quantity": 2,
+                            "modifiers": [],
+                            "price": 40
+                        }
+                    ],
+                    "total": 100.0
+                }
+            }
+            
+            # Save to file with timestamp
+            timestamp = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
+            filename = f"pending_order_{timestamp}.json"
+            filepath = pending_dir / filename
+            
+            with open(filepath, 'w', encoding='utf-8') as f:
+                json.dump(test_order, f, indent=2, ensure_ascii=False)
+                
+            logger.info(f"[API] 🧪 Test order created: {filepath}")
+            return {"message": "Test order created", "filename": filename, "order": test_order}
+            
+        except Exception as e:
+            logger.error(f"[API] ❌ Error creating test order: {e}")
+            return {"error": str(e)}
 
     uvicorn.run(app, host="0.0.0.0", port=8080, log_level="info")
 
@@ -921,13 +1072,28 @@ async def entrypoint(ctx: JobContext):
         parallel_tool_calls=False,
     )
 
+    # Rime TTS (commented out)
     tts = rime.TTS(
         model="mistv2",
         speaker="isa",
-        speed_alpha=0.82,
-        reduce_latency=True,
+        speed_alpha=0.87,
+        # reduce_latency=True,
         lang="spa",
+        temperature=1.0,
     )
+    
+    # ElevenLabs TTS
+    # tts = elevenlabs.TTS(
+    #     voice_id="wL6Hwp3E71wGlj2GZKGK",
+    #     model="eleven_multilingual_v2",
+    #     voice_settings=VoiceSettings(
+    #         stability=0.5,
+    #         similarity_boost=0.75,
+    #         speed=1.0,
+    #         style=0.0,
+    #         use_speaker_boost=True,
+    #     )
+    # )
 
 
     # VAD configuration
@@ -949,6 +1115,19 @@ async def entrypoint(ctx: JobContext):
         min_endpointing_delay=0.10,   # prueba 0.05-0.10
         max_endpointing_delay=3.0,
     )
+    
+    # Add background audio for realistic sound
+    background_audio = BackgroundAudioPlayer(
+        ambient_sound=AudioConfig(BuiltinAudioClip.OFFICE_AMBIENCE, volume=0.3),
+        # thinking_sound=[
+        #     AudioConfig(BuiltinAudioClip.KEYBOARD_TYPING, volume=0.4),
+        #     AudioConfig(BuiltinAudioClip.KEYBOARD_TYPING2, volume=0.4),
+        # ]
+    )
+    
+    # Start background audio
+    await background_audio.start(room=ctx.room, agent_session=session)
+    
     # ============================================================================
 
     # Add event listeners using correct LiveKit event names
@@ -1013,6 +1192,7 @@ if __name__ == "__main__":
         "GROQ_API_KEY": os.getenv("GROQ_API_KEY", "❌ NOT SET"),
         "DEEPGRAM_API_KEY": os.getenv("DEEPGRAM_API_KEY", "❌ NOT SET"),
         "RIME_API_KEY": os.getenv("RIME_API_KEY", "❌ NOT SET"),
+        "ELEVENLABS_API_KEY": os.getenv("ELEVENLABS_API_KEY", "❌ NOT SET"),
         "GOOGLE_API_KEY": os.getenv("GOOGLE_API_KEY", "❌ NOT SET"),
     }
 
