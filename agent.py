@@ -1294,7 +1294,7 @@ if __name__ == "__main__":
         "GROQ_API_KEY": os.getenv("GROQ_API_KEY", "❌ NOT SET"),
         "DEEPGRAM_API_KEY": os.getenv("DEEPGRAM_API_KEY", "❌ NOT SET"),
         "RIME_API_KEY": os.getenv("RIME_API_KEY", "❌ NOT SET"),
-        "ELEVENLABS_API_KEY": os.getenv("ELEVENLABS_API_KEY", "❌ NOT SET"),
+        "ELEVEN_API_KEY": os.getenv("ELEVEN_API_KEY", "❌ NOT SET"),
         "GOOGLE_API_KEY": os.getenv("GOOGLE_API_KEY", "❌ NOT SET"),
     }
 
