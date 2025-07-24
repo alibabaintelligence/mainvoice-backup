@@ -1,0 +1,160 @@
+{
+  "session_id": "_+19563021253_FAFA8doWbuLL",
+  "restaurant": "Todo Empanadas",
+  "call_start_time": "2025-07-23T08:05:18.041246",
+  "call_end_time": "2025-07-23T08:07:22.078644",
+  "call_duration_seconds": 124.037398,
+  "customer_info": {
+    "name": null,
+    "phone": null
+  },
+  "final_order": {
+    "items_count": 0,
+    "items": []
+  },
+  "conversation": [
+    {
+      "timestamp": "2025-07-23T08:05:24.969863",
+      "speaker": "assistant",
+      "message": "Todo Empanadas, te atiende Ana, ¿en qué te puedo ayudar?",
+      "elapsed_time": 6.928617
+    },
+    {
+      "timestamp": "2025-07-23T08:05:27.856100",
+      "speaker": "user",
+      "message": "Hola, oye, quiero sexo.",
+      "elapsed_time": 9.814854
+    },
+    {
+      "timestamp": "2025-07-23T08:05:33.406013",
+      "speaker": "assistant",
+      "message": "Aquí solo ofrecemos empanadas deliciosas. ¿Te gustaría hacer un pedido?",
+      "elapsed_time": 15.364767
+    },
+    {
+      "timestamp": "2025-07-23T08:05:35.557176",
+      "speaker": "user",
+      "message": "No, no, no,",
+      "elapsed_time": 17.51593
+    },
+    {
+      "timestamp": "2025-07-23T08:05:36.494186",
+      "speaker": "user",
+      "message": "quiero sexo.",
+      "elapsed_time": 18.45294
+    },
+    {
+      "timestamp": "2025-07-23T08:05:45.337417",
+      "speaker": "assistant",
+      "message": "Entiendo, pero aquí solo hablamos de comida. ¿Te gustaría saber sobre nuestras empanadas o algún otro platillo?",
+      "elapsed_time": 27.296171
+    },
+    {
+      "timestamp": "2025-07-23T08:05:48.132326",
+      "speaker": "user",
+      "message": "El pene es comida.",
+      "elapsed_time": 30.09108
+    },
+    {
+      "timestamp": "2025-07-23T08:05:58.815096",
+      "speaker": "assistant",
+      "message": "Aquí en Todo Empanadas nos enfocamos en ofrecerte lo mejor de la comida. ¿Te gustaría hacer un pedido de empanadas?",
+      "elapsed_time": 40.77385
+    },
+    {
+      "timestamp": "2025-07-23T08:06:02.431965",
+      "speaker": "user",
+      "message": "Era una empanada de pene.",
+      "elapsed_time": 44.390719
+    },
+    {
+      "timestamp": "2025-07-23T08:06:13.704970",
+      "speaker": "assistant",
+      "message": "¡Eso suena curioso! Pero aquí solo tenemos empanadas de carne, atún, queso y más. ¿Te gustaría probar alguna de nuestras opciones?",
+      "elapsed_time": 55.663724
+    },
+    {
+      "timestamp": "2025-07-23T08:06:16.571423",
+      "speaker": "user",
+      "message": "El pene es carne,",
+      "elapsed_time": 58.530177
+    },
+    {
+      "timestamp": "2025-07-23T08:06:25.920454",
+      "speaker": "assistant",
+      "message": "Entiendo tu punto, pero aquí nos dedicamos a las empanadas. ¿Te gustaría saber más sobre nuestro menú?",
+      "elapsed_time": 67.879208
+    },
+    {
+      "timestamp": "2025-07-23T08:06:29.981517",
+      "speaker": "user",
+      "message": "Quiero tu empanadita, mi amor.",
+      "elapsed_time": 71.940271
+    },
+    {
+      "timestamp": "2025-07-23T08:06:40.484331",
+      "speaker": "assistant",
+      "message": "¡Qué divertido! Pero aquí estamos para hablar de empanadas. ¿Te gustaría hacer un pedido?",
+      "elapsed_time": 82.443085
+    },
+    {
+      "timestamp": "2025-07-23T08:06:44.655883",
+      "speaker": "user",
+      "message": "¿Eres mujer, tienes empanada?",
+      "elapsed_time": 86.614637
+    },
+    {
+      "timestamp": "2025-07-23T08:06:53.654560",
+      "speaker": "assistant",
+      "message": "Soy Ana, la cajera, y aquí tengo muchas empanadas deliciosas. ¿Te gustaría saber más sobre alguna en particular?",
+      "elapsed_time": 95.613314
+    },
+    {
+      "timestamp": "2025-07-23T08:06:57.376020",
+      "speaker": "user",
+      "message": "Y quiero otra empanadita, mi amor.",
+      "elapsed_time": 99.334774
+    },
+    {
+      "timestamp": "2025-07-23T08:07:01.094387",
+      "speaker": "assistant",
+      "message": "¡Claro! ¿Qué empanada",
+      "elapsed_time": 103.053141
+    },
+    {
+      "timestamp": "2025-07-23T08:07:02.516939",
+      "speaker": "user",
+      "message": "La de abajo, la de abajo.",
+      "elapsed_time": 104.475693
+    },
+    {
+      "timestamp": "2025-07-23T08:07:04.507353",
+      "speaker": "user",
+      "message": "Donde donde",
+      "elapsed_time": 106.466107
+    },
+    {
+      "timestamp": "2025-07-23T08:07:04.680718",
+      "speaker": "user",
+      "message": "donde va tu",
+      "elapsed_time": 106.639472
+    },
+    {
+      "timestamp": "2025-07-23T08:07:07.217349",
+      "speaker": "user",
+      "message": "entre tus, la empanada entre tus piernas.",
+      "elapsed_time": 109.176103
+    },
+    {
+      "timestamp": "2025-07-23T08:07:19.576486",
+      "speaker": "assistant",
+      "message": "Aquí solo hablamos de empanadas. ¿Te gustaría hacer un pedido de alguna de nuestras opciones?",
+      "elapsed_time": 121.53524
+    }
+  ],
+  "statistics": {
+    "total_turns": 23,
+    "user_turns": 13,
+    "assistant_turns": 10
+  }
+}

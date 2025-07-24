@@ -1,0 +1,40 @@
+{
+  "session_id": "_+19563021253_zQ79Wj5YiahZ",
+  "restaurant": "Todo Empanadas",
+  "call_start_time": "2025-07-23T10:48:37.458841",
+  "call_end_time": "2025-07-23T10:49:24.127495",
+  "call_duration_seconds": 46.668654,
+  "customer_info": {
+    "name": "La olla",
+    "phone": "[[PENDIENTE]]"
+  },
+  "final_order": {
+    "items_count": 0,
+    "items": []
+  },
+  "conversation": [
+    {
+      "timestamp": "2025-07-23T10:48:44.847248",
+      "speaker": "assistant",
+      "message": "Todo Empanadas, te atiende Ana, ¿en qué te puedo ayudar?",
+      "elapsed_time": 7.388407
+    },
+    {
+      "timestamp": "2025-07-23T10:48:48.977781",
+      "speaker": "user",
+      "message": "La olla, ¿te puedo hacer un pedido?",
+      "elapsed_time": 11.51894
+    },
+    {
+      "timestamp": "2025-07-23T10:48:56.529079",
+      "speaker": "assistant",
+      "message": "Genial, La olla. Para continuar con tu pedido, ¿podrías proporcionarme tu número de teléfono, por favor?",
+      "elapsed_time": 19.070238
+    }
+  ],
+  "statistics": {
+    "total_turns": 3,
+    "user_turns": 1,
+    "assistant_turns": 2
+  }
+}

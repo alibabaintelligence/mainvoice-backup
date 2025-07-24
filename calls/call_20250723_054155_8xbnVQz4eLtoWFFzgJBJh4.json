@@ -1,0 +1,190 @@
+{
+  "session_id": "8xbnVQz4eLtoWFFzgJBJh4",
+  "restaurant": "Todo Empanadas",
+  "call_start_time": "2025-07-23T05:36:11.066093",
+  "call_end_time": "2025-07-23T05:41:55.872515",
+  "call_duration_seconds": 344.806422,
+  "customer_info": {
+    "name": null,
+    "phone": null
+  },
+  "final_order": {
+    "items_count": 0,
+    "items": []
+  },
+  "conversation": [
+    {
+      "timestamp": "2025-07-23T05:36:18.746915",
+      "speaker": "assistant",
+      "message": "Todo Empanadas, te atiende Ana, ¿en qué te puedo ayudar?",
+      "elapsed_time": 7.680822
+    },
+    {
+      "timestamp": "2025-07-23T05:36:22.064270",
+      "speaker": "user",
+      "message": "Hola, oye, ¿te puedo hacer un pedido?",
+      "elapsed_time": 10.998177
+    },
+    {
+      "timestamp": "2025-07-23T05:36:24.716765",
+      "speaker": "assistant",
+      "message": "¡Claro! ¿Qué te gustaría pedir?",
+      "elapsed_time": 13.650672
+    },
+    {
+      "timestamp": "2025-07-23T05:36:27.648656",
+      "speaker": "user",
+      "message": "¿Qué tienes?",
+      "elapsed_time": 16.582563
+    },
+    {
+      "timestamp": "2025-07-23T05:36:38.936590",
+      "speaker": "assistant",
+      "message": "Tenemos empanadas de varios sabores, como carne, atún, acelga, y más. También hay combos, ensaladas, y postres. ¿Te gustaría que te recomiende algo en particular?",
+      "elapsed_time": 27.870497
+    },
+    {
+      "timestamp": "2025-07-23T05:36:43.933735",
+      "speaker": "user",
+      "message": "A ver qué combos tienes.",
+      "elapsed_time": 32.867642
+    },
+    {
+      "timestamp": "2025-07-23T05:37:02.059437",
+      "speaker": "assistant",
+      "message": "Tenemos dos combos: \n\n1. **Combo Con Todo**: 2 empanadas, papas y un refresco.\n2. **Combo Goleador**: 2 empanadas, ensalada chica y un refresco.\n\n¿Cuál te gustaría?",
+      "elapsed_time": 50.993344
+    },
+    {
+      "timestamp": "2025-07-23T05:37:42.380489",
+      "speaker": "user",
+      "message": "Pues 1 con todo.",
+      "elapsed_time": 91.314396
+    },
+    {
+      "timestamp": "2025-07-23T05:37:47.796472",
+      "speaker": "assistant",
+      "message": "Perfecto, ¿qué empanadas te gustaría en el Combo Con Todo?",
+      "elapsed_time": 96.730379
+    },
+    {
+      "timestamp": "2025-07-23T05:37:52.125160",
+      "speaker": "user",
+      "message": "¿De cuáles tienes?",
+      "elapsed_time": 101.059067
+    },
+    {
+      "timestamp": "2025-07-23T05:38:21.298414",
+      "speaker": "assistant",
+      "message": "Las empanadas que tenemos son:\n\n- Acelga con Queso\n- Atún con Queso\n- Carne con Queso\n- Carne Dulce\n- Carne Picante\n- Carne Tradicional\n- Champiñones con Queso\n- Chistorra con Queso\n- Chorizo Argentino con Queso\n- Empanada Gobernador\n- Empanada Quesolovers\n- Empapizza\n- Humita\n- Jamón con Queso\n- Pepperonni con Queso\n- Rajas con Queso\n\n¿Cuáles te gustaría elegir?",
+      "elapsed_time": 130.232321
+    },
+    {
+      "timestamp": "2025-07-23T05:38:29.333255",
+      "speaker": "user",
+      "message": "Fíjate, que las 2 sean de carne con queso.",
+      "elapsed_time": 138.267162
+    },
+    {
+      "timestamp": "2025-07-23T05:38:38.828900",
+      "speaker": "assistant",
+      "message": "Listo, he agregado el Combo Con Todo con 2 empanadas de carne con queso. ¿Qué refresco te gustaría?",
+      "elapsed_time": 147.762807
+    },
+    {
+      "timestamp": "2025-07-23T05:38:41.766054",
+      "speaker": "user",
+      "message": "¿Cuáles tienes?",
+      "elapsed_time": 150.699961
+    },
+    {
+      "timestamp": "2025-07-23T05:38:48.516659",
+      "speaker": "assistant",
+      "message": "Tenemos refrescos de:\n\n- Coca-Cola\n- Sprite\n- Fanta\n- Agua\n\n¿Cuál prefieres?",
+      "elapsed_time": 157.450566
+    },
+    {
+      "timestamp": "2025-07-23T05:38:52.707443",
+      "speaker": "user",
+      "message": "¿No tienes joya?",
+      "elapsed_time": 161.64135
+    },
+    {
+      "timestamp": "2025-07-23T05:38:59.987549",
+      "speaker": "assistant",
+      "message": "No, solo tenemos los que te mencioné. ¿Te gustaría elegir alguno de esos?",
+      "elapsed_time": 168.921456
+    },
+    {
+      "timestamp": "2025-07-23T05:39:04.852440",
+      "speaker": "user",
+      "message": "Bueno, un sprite.",
+      "elapsed_time": 173.786347
+    },
+    {
+      "timestamp": "2025-07-23T05:39:17.018213",
+      "speaker": "assistant",
+      "message": "¡Listo! Tu Combo Con Todo con 2 empanadas de carne con queso y un refresco Sprite está preparado. ¿Te gustaría confirmar tu pedido?",
+      "elapsed_time": 185.95212
+    },
+    {
+      "timestamp": "2025-07-23T05:41:16.580783",
+      "speaker": "user",
+      "message": "Interesante, ¿no?",
+      "elapsed_time": 305.51469
+    },
+    {
+      "timestamp": "2025-07-23T05:41:20.657687",
+      "speaker": "assistant",
+      "message": "Sí, ¡suena delicioso! ¿Confirmamos tu pedido?",
+      "elapsed_time": 309.591594
+    },
+    {
+      "timestamp": "2025-07-23T05:41:23.407751",
+      "speaker": "user",
+      "message": "No,",
+      "elapsed_time": 312.341658
+    },
+    {
+      "timestamp": "2025-07-23T05:41:30.187221",
+      "speaker": "assistant",
+      "message": "Está bien, si necesitas algo más o quieres hacer algún cambio, aquí estoy.",
+      "elapsed_time": 319.121128
+    },
+    {
+      "timestamp": "2025-07-23T05:41:33.036061",
+      "speaker": "user",
+      "message": "Es que",
+      "elapsed_time": 321.969968
+    },
+    {
+      "timestamp": "2025-07-23T05:41:33.229706",
+      "speaker": "user",
+      "message": "borrarlo todo.",
+      "elapsed_time": 322.163613
+    },
+    {
+      "timestamp": "2025-07-23T05:41:41.718187",
+      "speaker": "assistant",
+      "message": "He borrado el Combo Con Todo. Si quieres hacer un nuevo pedido o necesitas algo más, ¡dímelo!",
+      "elapsed_time": 330.652094
+    },
+    {
+      "timestamp": "2025-07-23T05:41:45.768307",
+      "speaker": "user",
+      "message": "Bueno, a ver una empanada.",
+      "elapsed_time": 334.702214
+    },
+    {
+      "timestamp": "2025-07-23T05:41:55.863858",
+      "speaker": "assistant",
+      "message": "Claro, ¿qué empanada te gustaría pedir? Aquí están las opciones: \n\n- Acelga con Queso\n- Atún con Queso\n- Carne con Queso\n- Carne Dulce\n-",
+      "elapsed_time": 344.797765
+    }
+  ],
+  "statistics": {
+    "total_turns": 28,
+    "user_turns": 14,
+    "assistant_turns": 14
+  }
+}

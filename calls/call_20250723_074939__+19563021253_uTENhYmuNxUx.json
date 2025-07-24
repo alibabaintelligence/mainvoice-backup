@@ -1,0 +1,97 @@
+{
+  "session_id": "_+19563021253_uTENhYmuNxUx",
+  "restaurant": "Todo Empanadas",
+  "call_start_time": "2025-07-23T07:48:35.589035",
+  "call_end_time": "2025-07-23T07:49:39.210312",
+  "call_duration_seconds": 63.621277,
+  "customer_info": {
+    "name": "Alejandro",
+    "phone": "834287054"
+  },
+  "final_order": {
+    "items_count": 4,
+    "items": [
+      {
+        "name": "Chistorra con Queso",
+        "quantity": 3,
+        "description": "sin peticiones especiales"
+      },
+      {
+        "name": "Chorizo Argentino con Queso",
+        "quantity": 1,
+        "description": "sin peticiones especiales"
+      },
+      {
+        "name": "AtÃºn con Queso",
+        "quantity": 2,
+        "description": "sin peticiones especiales"
+      },
+      {
+        "name": "Empapizza",
+        "quantity": 1,
+        "description": "sin peticiones especiales"
+      }
+    ]
+  },
+  "conversation": [
+    {
+      "timestamp": "2025-07-23T07:48:43.171906",
+      "speaker": "assistant",
+      "message": "Todo Empanadas, te atiende Ana, ¿en qué te puedo ayudar?",
+      "elapsed_time": 7.582871
+    },
+    {
+      "timestamp": "2025-07-23T07:48:51.699833",
+      "speaker": "user",
+      "message": "Hola, oye, te encargo 3 de chistorra, una de",
+      "elapsed_time": 16.110798
+    },
+    {
+      "timestamp": "2025-07-23T07:48:51.852810",
+      "speaker": "user",
+      "message": "chorizo argentino,",
+      "elapsed_time": 16.263775
+    },
+    {
+      "timestamp": "2025-07-23T07:48:55.353455",
+      "speaker": "user",
+      "message": "2 de atún con queso y una de empapizza.",
+      "elapsed_time": 19.76442
+    },
+    {
+      "timestamp": "2025-07-23T07:49:10.038791",
+      "speaker": "assistant",
+      "message": "He agregado 3 chistorra con queso, 1 chorizo argentino, 2 atún con queso y 1 empapizza. ¿Te gustaría agregar algo más?",
+      "elapsed_time": 34.449756
+    },
+    {
+      "timestamp": "2025-07-23T07:49:13.993856",
+      "speaker": "user",
+      "message": "No, nada más.",
+      "elapsed_time": 38.404821
+    },
+    {
+      "timestamp": "2025-07-23T07:49:20.747484",
+      "speaker": "assistant",
+      "message": "Perfecto, solo necesito tu nombre y número de teléfono para confirmar el pedido.",
+      "elapsed_time": 45.158449
+    },
+    {
+      "timestamp": "2025-07-23T07:49:30.837959",
+      "speaker": "user",
+      "message": "Alejandro 8 3 4 2 8 7 0 5 4",
+      "elapsed_time": 55.248924
+    },
+    {
+      "timestamp": "2025-07-23T07:49:39.180491",
+      "speaker": "assistant",
+      "message": "Parece que hubo un problema al intentar confirmar tu pedido. Déjame repetir tu",
+      "elapsed_time": 63.591456
+    }
+  ],
+  "statistics": {
+    "total_turns": 9,
+    "user_turns": 5,
+    "assistant_turns": 4
+  }
+}

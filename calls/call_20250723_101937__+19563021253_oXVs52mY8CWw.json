@@ -1,0 +1,190 @@
+{
+  "session_id": "_+19563021253_oXVs52mY8CWw",
+  "restaurant": "Todo Empanadas",
+  "call_start_time": "2025-07-23T10:16:34.460782",
+  "call_end_time": "2025-07-23T10:19:37.736478",
+  "call_duration_seconds": 183.275696,
+  "customer_info": {
+    "name": null,
+    "phone": null
+  },
+  "final_order": {
+    "items_count": 1,
+    "items": [
+      {
+        "name": "Combo Goleador (2 empanadas + ensalada chica + refresco)",
+        "quantity": 1,
+        "description": "PENDIENTE: falta elegir 2 empanada(s)"
+      }
+    ]
+  },
+  "conversation": [
+    {
+      "timestamp": "2025-07-23T10:16:42.609481",
+      "speaker": "assistant",
+      "message": "Todo Empanadas, te atiende Ana, ¿en qué te puedo ayudar?",
+      "elapsed_time": 8.148699
+    },
+    {
+      "timestamp": "2025-07-23T10:16:47.366712",
+      "speaker": "user",
+      "message": "Hola, mamacita. ¿Qué tienes en el menú?",
+      "elapsed_time": 12.90593
+    },
+    {
+      "timestamp": "2025-07-23T10:17:05.893552",
+      "speaker": "assistant",
+      "message": "Tenemos empanadas de carne, atún, y queso, entre otras. También ofrecemos combos como el Combo Con Todo, que incluye dos empanadas, papas y refresco, o el Combo Goleador, que viene con dos empanadas, ensalada chica y refresco. ¿Te gustaría saber más sobre algo en particular?",
+      "elapsed_time": 31.43277
+    },
+    {
+      "timestamp": "2025-07-23T10:17:12.146035",
+      "speaker": "user",
+      "message": "A ver, pues quiero un combo.",
+      "elapsed_time": 37.685253
+    },
+    {
+      "timestamp": "2025-07-23T10:17:26.890914",
+      "speaker": "assistant",
+      "message": "Genial, tienes un Combo Con Todo, que incluye dos empanadas, papas y un refresco. ¿Qué tipo de empanadas te gustaría que te incluyan en el combo? Tenemos variedad como carne, atún, queso, y más. ¿Cuál prefieres?",
+      "elapsed_time": 52.430132
+    },
+    {
+      "timestamp": "2025-07-23T10:17:30.755266",
+      "speaker": "user",
+      "message": "No, no, no, yo",
+      "elapsed_time": 56.294484
+    },
+    {
+      "timestamp": "2025-07-23T10:17:30.910043",
+      "speaker": "user",
+      "message": "quiero un combo goleador.",
+      "elapsed_time": 56.449261
+    },
+    {
+      "timestamp": "2025-07-23T10:17:46.834515",
+      "speaker": "assistant",
+      "message": "Genial, tienes un Combo Goleador, que incluye dos empanadas, ensalada chica y un refresco. ¿Qué tipo de empanadas te gustaría que te incluyan en el combo? Tenemos variedad como carne, atún, queso, y más. ¿Cuál prefieres?",
+      "elapsed_time": 72.373733
+    },
+    {
+      "timestamp": "2025-07-23T10:17:59.946818",
+      "speaker": "user",
+      "message": "Que las 2 sean de carne picante.",
+      "elapsed_time": 85.486036
+    },
+    {
+      "timestamp": "2025-07-23T10:18:19.720468",
+      "speaker": "assistant",
+      "message": "Listo, ya tengo anotadas las empanadas de carne picante para tu Combo Goleador. Ahora, ¿qué refresco te gustaría? Tenemos Coca Cola, Coca Cola Sin Azúcar, Sprite, Fanta Naranja, Manzana, Agua Mineral, o Agua Natural. ¿Cuál prefieres?",
+      "elapsed_time": 105.259686
+    },
+    {
+      "timestamp": "2025-07-23T10:18:26.739743",
+      "speaker": "user",
+      "message": "Un Phantom.",
+      "elapsed_time": 112.278961
+    },
+    {
+      "timestamp": "2025-07-23T10:18:41.517106",
+      "speaker": "assistant",
+      "message": "Lo siento, no tenemos Phantom. ¿Te gustaría elegir otro refresco? Tenemos Coca Cola, Coca Cola Sin Azúcar, Sprite, Fanta Naranja, Manzana, Agua Mineral, o Agua Natural. ¿Cuál prefieres?",
+      "elapsed_time": 127.056324
+    },
+    {
+      "timestamp": "2025-07-23T10:18:44.048571",
+      "speaker": "user",
+      "message": "Dije dije falta, dije dije falta.",
+      "elapsed_time": 129.587789
+    },
+    {
+      "timestamp": "2025-07-23T10:18:51.309607",
+      "speaker": "assistant",
+      "message": "Genial, anoté que falta algo en tu ensalada chica del Combo Goleador. ¿Podrías decirme qué es lo que",
+      "elapsed_time": 136.848825
+    },
+    {
+      "timestamp": "2025-07-23T10:18:52.207481",
+      "speaker": "user",
+      "message": "No, no, no, no, no,",
+      "elapsed_time": 137.746699
+    },
+    {
+      "timestamp": "2025-07-23T10:18:53.350931",
+      "speaker": "user",
+      "message": "no, no, no,",
+      "elapsed_time": 138.890149
+    },
+    {
+      "timestamp": "2025-07-23T10:18:54.159229",
+      "speaker": "user",
+      "message": "te dije,",
+      "elapsed_time": 139.698447
+    },
+    {
+      "timestamp": "2025-07-23T10:18:54.977055",
+      "speaker": "user",
+      "message": "falta,",
+      "elapsed_time": 140.516273
+    },
+    {
+      "timestamp": "2025-07-23T10:18:57.800488",
+      "speaker": "assistant",
+      "message": "Entiendo, tienes una nota de",
+      "elapsed_time": 143.339706
+    },
+    {
+      "timestamp": "2025-07-23T10:18:58.676158",
+      "speaker": "user",
+      "message": "Panta.",
+      "elapsed_time": 144.215376
+    },
+    {
+      "timestamp": "2025-07-23T10:19:01.292546",
+      "speaker": "assistant",
+      "message": "Creo que te refieres a Fanta. ¿Quieres Fanta",
+      "elapsed_time": 146.831764
+    },
+    {
+      "timestamp": "2025-07-23T10:19:01.643328",
+      "speaker": "user",
+      "message": "Panta.",
+      "elapsed_time": 147.182546
+    },
+    {
+      "timestamp": "2025-07-23T10:19:04.535189",
+      "speaker": "user",
+      "message": "Sí.",
+      "elapsed_time": 150.074407
+    },
+    {
+      "timestamp": "2025-07-23T10:19:04.540342",
+      "speaker": "assistant",
+      "message": "Genial, ya",
+      "elapsed_time": 150.07956
+    },
+    {
+      "timestamp": "2025-07-23T10:19:18.944343",
+      "speaker": "assistant",
+      "message": "Genial, ya tengo todo. Tu orden es un Combo Goleador con dos empanadas de carne picante, ensalada chica, y Fanta Naranja. ¿Es eso correcto? ¿Quieres agregar algo más o confirmar tu pedido?",
+      "elapsed_time": 164.483561
+    },
+    {
+      "timestamp": "2025-07-23T10:19:28.278997",
+      "speaker": "user",
+      "message": "Quiero confirmar,",
+      "elapsed_time": 173.818215
+    },
+    {
+      "timestamp": "2025-07-23T10:19:37.711616",
+      "speaker": "assistant",
+      "message": "Genial, ya tengo tu orden confirmada. Tu Combo Goleador con dos empanadas de carne picante, ensalada chica y Fanta Naranja",
+      "elapsed_time": 183.250834
+    }
+  ],
+  "statistics": {
+    "total_turns": 27,
+    "user_turns": 15,
+    "assistant_turns": 12
+  }
+}

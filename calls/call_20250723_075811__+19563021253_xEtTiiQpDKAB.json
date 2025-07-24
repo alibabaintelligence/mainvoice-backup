@@ -1,0 +1,115 @@
+{
+  "session_id": "_+19563021253_xEtTiiQpDKAB",
+  "restaurant": "Todo Empanadas",
+  "call_start_time": "2025-07-23T07:54:51.466089",
+  "call_end_time": "2025-07-23T07:58:11.095813",
+  "call_duration_seconds": 199.629724,
+  "customer_info": {
+    "name": "Alejandro",
+    "phone": "8342870544"
+  },
+  "final_order": {
+    "items_count": 4,
+    "items": [
+      {
+        "name": "Chistorra con Queso",
+        "quantity": 3,
+        "description": "sin peticiones especiales"
+      },
+      {
+        "name": "AtÃºn con Queso",
+        "quantity": 3,
+        "description": "sin peticiones especiales"
+      },
+      {
+        "name": "Empapizza",
+        "quantity": 1,
+        "description": "sin peticiones especiales"
+      },
+      {
+        "name": "Carne Picante",
+        "quantity": 5,
+        "description": "sin peticiones especiales"
+      }
+    ]
+  },
+  "conversation": [
+    {
+      "timestamp": "2025-07-23T07:54:59.626360",
+      "speaker": "assistant",
+      "message": "Todo Empanadas, te atiende Ana, ¿en qué te puedo ayudar?",
+      "elapsed_time": 8.160271
+    },
+    {
+      "timestamp": "2025-07-23T07:55:05.500312",
+      "speaker": "user",
+      "message": "La oye, te encargo 3 de",
+      "elapsed_time": 14.034223
+    },
+    {
+      "timestamp": "2025-07-23T07:55:05.624401",
+      "speaker": "user",
+      "message": "chistorra,",
+      "elapsed_time": 14.158312
+    },
+    {
+      "timestamp": "2025-07-23T07:55:07.361674",
+      "speaker": "user",
+      "message": "2 de atún con queso,",
+      "elapsed_time": 15.895585
+    },
+    {
+      "timestamp": "2025-07-23T07:55:08.981061",
+      "speaker": "user",
+      "message": "una de empapizza,",
+      "elapsed_time": 17.514972
+    },
+    {
+      "timestamp": "2025-07-23T07:55:11.576686",
+      "speaker": "user",
+      "message": "5 de carne picante,",
+      "elapsed_time": 20.110597
+    },
+    {
+      "timestamp": "2025-07-23T07:55:14.031331",
+      "speaker": "user",
+      "message": "y otra de atún con queso.",
+      "elapsed_time": 22.565242
+    },
+    {
+      "timestamp": "2025-07-23T07:55:32.734483",
+      "speaker": "assistant",
+      "message": "Perfecto, ya tengo tu pedido. Son tres chistorras con queso, tres atunes con queso, una empapizza y cinco de carne picante. \n\n¿Te gustaría agregar algo más?",
+      "elapsed_time": 41.268394
+    },
+    {
+      "timestamp": "2025-07-23T07:55:38.638771",
+      "speaker": "user",
+      "message": "No, nada más.",
+      "elapsed_time": 47.172682
+    },
+    {
+      "timestamp": "2025-07-23T07:55:44.154773",
+      "speaker": "assistant",
+      "message": "Genial, solo necesito tu nombre y número de teléfono para confirmar el pedido.",
+      "elapsed_time": 52.688684
+    },
+    {
+      "timestamp": "2025-07-23T07:55:51.748355",
+      "speaker": "user",
+      "message": "Alejandro 8 3 4 2 8 7 0 5 4 4.",
+      "elapsed_time": 60.282266
+    },
+    {
+      "timestamp": "2025-07-23T07:56:04.984803",
+      "speaker": "assistant",
+      "message": "¡Perfecto, Alejandro! Tu orden ha sido confirmada. El total es de $648.00. \n\n¡Gracias por tu pedido! Te esperamos en \"Todo Empanadas\".",
+      "elapsed_time": 73.518714
+    }
+  ],
+  "statistics": {
+    "total_turns": 12,
+    "user_turns": 8,
+    "assistant_turns": 4
+  }
+}

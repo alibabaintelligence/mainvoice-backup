@@ -1,0 +1,88 @@
+{
+  "session_id": "_+19563021253_5vXcsjH4ASLg",
+  "restaurant": "Todo Empanadas",
+  "call_start_time": "2025-07-23T12:36:34.878644",
+  "call_end_time": "2025-07-23T12:38:19.462820",
+  "call_duration_seconds": 104.584176,
+  "customer_info": {
+    "name": "Juan",
+    "phone": "5555555555"
+  },
+  "final_order": {
+    "items_count": 1,
+    "items": [
+      {
+        "name": "Combo Con Todo (2 empanadas + papas + refresco)",
+        "quantity": 1,
+        "description": "con Agua Mineral, Carne Dulce, Carne Dulce"
+      }
+    ]
+  },
+  "conversation": [
+    {
+      "timestamp": "2025-07-23T12:36:41.924705",
+      "speaker": "assistant",
+      "message": "Todo Empanadas, te atiende Ana, ¿en qué te puedo ayudar?",
+      "elapsed_time": 7.046061
+    },
+    {
+      "timestamp": "2025-07-23T12:36:46.679974",
+      "speaker": "user",
+      "message": "Hola, oye, tengo un combo con",
+      "elapsed_time": 11.80133
+    },
+    {
+      "timestamp": "2025-07-23T12:36:46.814816",
+      "speaker": "user",
+      "message": "con todo?",
+      "elapsed_time": 11.936172
+    },
+    {
+      "timestamp": "2025-07-23T12:37:00.848397",
+      "speaker": "assistant",
+      "message": "Genial, tienes un Combo Con Todo, que incluye dos empanadas, papas y un refresco. ¿Qué tipo de empanadas te gustarían? Tenemos varias opciones, como carne, atún, queso, y más. ¿Cuáles te gustan?",
+      "elapsed_time": 25.969753
+    },
+    {
+      "timestamp": "2025-07-23T12:37:05.152263",
+      "speaker": "user",
+      "message": "¿Las 2 de carne?",
+      "elapsed_time": 30.273619
+    },
+    {
+      "timestamp": "2025-07-23T12:37:23.124961",
+      "speaker": "assistant",
+      "message": "Disculpa, creo que hubo un malentendido. Tenemos varias opciones de empanadas de carne, como Carne Tradicional, Carne Picante, Carne Dulce. ¿Podrías especificar qué tipo de empanada de carne te gustaría? ¿O prefieres otra opción como atún, queso, o alguna otra?",
+      "elapsed_time": 48.246317
+    },
+    {
+      "timestamp": "2025-07-23T12:37:25.948770",
+      "speaker": "user",
+      "message": "Carne dulce.",
+      "elapsed_time": 51.070126
+    },
+    {
+      "timestamp": "2025-07-23T12:37:41.876878",
+      "speaker": "assistant",
+      "message": "Genial, tienes dos empanadas de Carne Dulce en tu Combo Con Todo. Ahora, ¿qué refresco te gustaría? Tenemos Coca Cola, Coca Cola Sin Azúcar, Sprite, Fanta Naranja, Manzana, Agua Mineral, o Agua Natural. ¿Cuál prefieres?",
+      "elapsed_time": 66.998234
+    },
+    {
+      "timestamp": "2025-07-23T12:37:45.804280",
+      "speaker": "user",
+      "message": "Agua mineral.",
+      "elapsed_time": 70.925636
+    },
+    {
+      "timestamp": "2025-07-23T12:38:01.645350",
+      "speaker": "assistant",
+      "message": "Genial, Juan. Tu orden es un Combo Con Todo, que incluye dos empanadas de Carne Dulce, papas, y un refresco de Agua Mineral. Estamos preparando tu orden, estarás listo para recoger en unos minutos. ¡Que tengas un buen día!",
+      "elapsed_time": 86.766706
+    }
+  ],
+  "statistics": {
+    "total_turns": 10,
+    "user_turns": 5,
+    "assistant_turns": 5
+  }
+}

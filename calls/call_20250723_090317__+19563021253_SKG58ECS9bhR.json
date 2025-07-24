@@ -1,0 +1,106 @@
+{
+  "session_id": "_+19563021253_SKG58ECS9bhR",
+  "restaurant": "Todo Empanadas",
+  "call_start_time": "2025-07-23T08:56:57.567495",
+  "call_end_time": "2025-07-23T09:03:17.896912",
+  "call_duration_seconds": 380.329417,
+  "customer_info": {
+    "name": null,
+    "phone": null
+  },
+  "final_order": {
+    "items_count": 1,
+    "items": [
+      {
+        "name": "Combo Goleador (2 empanadas + ensalada chica + refresco)",
+        "quantity": 1,
+        "description": "con Acelga con Queso, Acelga con Queso, Agua Natural, AtÃºn con Queso, AtÃºn con Queso, Carne con Queso, Carne con Queso, Chistorra con Queso, Chistorra con Queso, JamÃ³n con Queso, JamÃ³n con Queso"
+      }
+    ]
+  },
+  "conversation": [
+    {
+      "timestamp": "2025-07-23T08:57:06.907275",
+      "speaker": "assistant",
+      "message": "Todo Empanadas, te atiende Ana, ¿en qué te puedo ayudar?",
+      "elapsed_time": 9.33978
+    },
+    {
+      "timestamp": "2025-07-23T08:57:14.081961",
+      "speaker": "user",
+      "message": "Hola, oye, ¿qué",
+      "elapsed_time": 16.514466
+    },
+    {
+      "timestamp": "2025-07-23T08:57:14.264427",
+      "speaker": "user",
+      "message": "qué tienes ahorita?",
+      "elapsed_time": 16.696932
+    },
+    {
+      "timestamp": "2025-07-23T08:57:32.849540",
+      "speaker": "assistant",
+      "message": "Tenemos empanadas de carne, atún, y queso, entre otras. También tenemos combos como el Combo Con Todo, que incluye dos empanadas, papas y refresco, o el Combo Goleador, que viene con dos empanadas, ensalada chica y refresco. ¿Te gustaría saber más sobre algo en particular?",
+      "elapsed_time": 35.282045
+    },
+    {
+      "timestamp": "2025-07-23T08:57:39.362053",
+      "speaker": "user",
+      "message": "Te encargo un combo,",
+      "elapsed_time": 41.794558
+    },
+    {
+      "timestamp": "2025-07-23T08:57:52.126335",
+      "speaker": "assistant",
+      "message": "Genial, un Combo Con Todo, ¿qué tipo de empanadas te gustaría que te incluyera en el combo? Tenemos varias opciones como carne, atún, queso, y más. ¿Cuáles te gustarían?",
+      "elapsed_time": 54.55884
+    },
+    {
+      "timestamp": "2025-07-23T08:57:57.270003",
+      "speaker": "user",
+      "message": "No, no, no, yo decía un combo goleador,",
+      "elapsed_time": 59.702508
+    },
+    {
+      "timestamp": "2025-07-23T08:57:58.286933",
+      "speaker": "assistant",
+      "message": " \n",
+      "elapsed_time": 60.719438
+    },
+    {
+      "timestamp": "2025-07-23T08:58:09.709964",
+      "speaker": "assistant",
+      "message": "Genial, un Combo Goleador, ¿qué tipo de empanadas te gustaría que te incluyera en el combo? Tenemos varias opciones como carne, atún, queso, y más. ¿Cuáles te gustarían?",
+      "elapsed_time": 72.142469
+    },
+    {
+      "timestamp": "2025-07-23T08:58:19.050862",
+      "speaker": "user",
+      "message": "Ambas de carne con queso, esposa.",
+      "elapsed_time": 81.483367
+    },
+    {
+      "timestamp": "2025-07-23T08:58:35.051343",
+      "speaker": "assistant",
+      "message": "Genial, así que dos empanadas de carne con queso en tu Combo Goleador. ¿Qué refresco te gustaría? Tenemos Coca Cola, Coca Cola Sin Azúcar, Sprite, Fanta Naranja, Manzana, Agua Mineral, o Agua Natural. ¿Cuál prefieres?",
+      "elapsed_time": 97.483848
+    },
+    {
+      "timestamp": "2025-07-23T08:58:39.510261",
+      "speaker": "user",
+      "message": "En un agua natural está bien.",
+      "elapsed_time": 101.942766
+    },
+    {
+      "timestamp": "2025-07-23T08:58:51.098869",
+      "speaker": "assistant",
+      "message": "Perfecto, así que tu Combo Goleador viene con dos empanadas de carne con queso, ensalada chica y un refresco de Agua Natural. ¿Eso es todo para tu pedido o necesitas algo más?",
+      "elapsed_time": 113.531374
+    }
+  ],
+  "statistics": {
+    "total_turns": 13,
+    "user_turns": 6,
+    "assistant_turns": 7
+  }
+}

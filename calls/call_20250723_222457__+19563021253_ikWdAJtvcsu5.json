@@ -1,0 +1,76 @@
+{
+  "session_id": "_+19563021253_ikWdAJtvcsu5",
+  "restaurant": "Todo Empanadas",
+  "call_start_time": "2025-07-23T22:23:30.919631",
+  "call_end_time": "2025-07-23T22:24:57.822900",
+  "call_duration_seconds": 86.903269,
+  "customer_info": {
+    "name": null,
+    "phone": null
+  },
+  "final_order": {
+    "items_count": 0,
+    "items": []
+  },
+  "conversation": [
+    {
+      "timestamp": "2025-07-23T22:23:39.223505",
+      "speaker": "assistant",
+      "message": "Todo Empanadas, te atiende Ana, ¿en qué te puedo ayudar?",
+      "elapsed_time": 8.303874
+    },
+    {
+      "timestamp": "2025-07-23T22:23:43.390551",
+      "speaker": "user",
+      "message": "Hola, oye, ¿te puedo hacer un pedido?",
+      "elapsed_time": 12.47092
+    },
+    {
+      "timestamp": "2025-07-23T22:23:46.145275",
+      "speaker": "assistant",
+      "message": "Claro, por supuesto, ¿qué deseas pedir?",
+      "elapsed_time": 15.225644
+    },
+    {
+      "timestamp": "2025-07-23T22:23:51.200872",
+      "speaker": "user",
+      "message": "No sé qué me recomiendas.",
+      "elapsed_time": 20.281241
+    },
+    {
+      "timestamp": "2025-07-23T22:24:04.704289",
+      "speaker": "assistant",
+      "message": "Tenemos empanadas de carne, atún, y queso, entre otras. También tenemos combos que incluyen empanadas, papas y refresco. ¿Te gustaría algo en particular o quieres que te explique un poco más sobre nuestros combos?",
+      "elapsed_time": 33.784658
+    },
+    {
+      "timestamp": "2025-07-23T22:24:09.558169",
+      "speaker": "user",
+      "message": "Pues sí, explícame sobre los combos.",
+      "elapsed_time": 38.638538
+    },
+    {
+      "timestamp": "2025-07-23T22:24:26.616617",
+      "speaker": "assistant",
+      "message": "Tenemos dos combos principales. El Combo Con Todo, que incluye dos empanadas, papas gauchas y un refresco. Y el Combo Goleador, que incluye dos empanadas, una ensalada gaucha chica y un refresco. ¿Te parece interesante alguno de los dos?",
+      "elapsed_time": 55.696986
+    },
+    {
+      "timestamp": "2025-07-23T22:24:37.111191",
+      "speaker": "user",
+      "message": "Sí, un combo con goleador, yo creo.",
+      "elapsed_time": 66.19156
+    },
+    {
+      "timestamp": "2025-07-23T22:24:53.093462",
+      "speaker": "user",
+      "message": "¿Bueno?",
+      "elapsed_time": 82.173831
+    }
+  ],
+  "statistics": {
+    "total_turns": 9,
+    "user_turns": 5,
+    "assistant_turns": 4
+  }
+}

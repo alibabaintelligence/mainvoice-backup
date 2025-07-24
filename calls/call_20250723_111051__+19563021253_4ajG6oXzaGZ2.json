@@ -1,0 +1,70 @@
+{
+  "session_id": "_+19563021253_4ajG6oXzaGZ2",
+  "restaurant": "Todo Empanadas",
+  "call_start_time": "2025-07-23T11:04:43.610060",
+  "call_end_time": "2025-07-23T11:10:51.657610",
+  "call_duration_seconds": 368.04755,
+  "customer_info": {
+    "name": "null",
+    "phone": "null"
+  },
+  "final_order": {
+    "items_count": 0,
+    "items": []
+  },
+  "conversation": [
+    {
+      "timestamp": "2025-07-23T11:04:51.012949",
+      "speaker": "assistant",
+      "message": "Todo Empanadas, te atiende Ana, ¿en qué te puedo ayudar?",
+      "elapsed_time": 7.402889
+    },
+    {
+      "timestamp": "2025-07-23T11:04:54.952483",
+      "speaker": "user",
+      "message": "Hola, oye, ¿te puedo hacer un apellido?",
+      "elapsed_time": 11.342423
+    },
+    {
+      "timestamp": "2025-07-23T11:04:58.638492",
+      "speaker": "assistant",
+      "message": "Claro, dime tu apellido y teléfono, por favor.",
+      "elapsed_time": 15.028432
+    },
+    {
+      "timestamp": "2025-07-23T11:05:02.890457",
+      "speaker": "user",
+      "message": "No, que si te puedo hacer un apellido.",
+      "elapsed_time": 19.280397
+    },
+    {
+      "timestamp": "2025-07-23T11:05:09.939179",
+      "speaker": "assistant",
+      "message": "Disculpa la confusión. Sí, por supuesto, puedes hacer un pedido para recoger, ¿qué te gustaría ordenar?",
+      "elapsed_time": 26.329119
+    },
+    {
+      "timestamp": "2025-07-23T11:05:14.037722",
+      "speaker": "user",
+      "message": "Sí.",
+      "elapsed_time": 30.427662
+    },
+    {
+      "timestamp": "2025-07-23T11:05:26.455914",
+      "speaker": "user",
+      "message": "¿Qué tienes en el menú?",
+      "elapsed_time": 42.845854
+    },
+    {
+      "timestamp": "2025-07-23T11:05:37.467925",
+      "speaker": "assistant",
+      "message": "Tenemos empanadas de carne, atún, y queso, entre otras. También tenemos ensaladas, papas gauchas, combos y postres. ¿Te gustaría saber más sobre algo en particular?",
+      "elapsed_time": 53.857865
+    }
+  ],
+  "statistics": {
+    "total_turns": 8,
+    "user_turns": 4,
+    "assistant_turns": 4
+  }
+}

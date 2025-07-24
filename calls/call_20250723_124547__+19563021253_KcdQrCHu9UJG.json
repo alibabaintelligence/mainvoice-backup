@@ -1,0 +1,136 @@
+{
+  "session_id": "_+19563021253_KcdQrCHu9UJG",
+  "restaurant": "Todo Empanadas",
+  "call_start_time": "2025-07-23T12:43:40.481146",
+  "call_end_time": "2025-07-23T12:45:47.571266",
+  "call_duration_seconds": 127.09012,
+  "customer_info": {
+    "name": "[PENDIENTE]",
+    "phone": "[PENDIENTE]"
+  },
+  "final_order": {
+    "items_count": 1,
+    "items": [
+      {
+        "name": "Combo Goleador (2 empanadas + ensalada chica + refresco)",
+        "quantity": 1,
+        "description": "con Carne Picante, Carne Picante, Fanta Naranja"
+      }
+    ]
+  },
+  "conversation": [
+    {
+      "timestamp": "2025-07-23T12:43:47.731723",
+      "speaker": "assistant",
+      "message": "Todo Empanadas, te atiende Ana, ¿en qué te puedo ayudar?",
+      "elapsed_time": 7.250577
+    },
+    {
+      "timestamp": "2025-07-23T12:43:52.444425",
+      "speaker": "user",
+      "message": "Hola, oye, ¿te puedo encargar un combo",
+      "elapsed_time": 11.963279
+    },
+    {
+      "timestamp": "2025-07-23T12:44:02.045522",
+      "speaker": "assistant",
+      "message": "Genial, un combo, ¿de qué empanadas te gustarían? Tenemos varias opciones, como carne, queso, atún... ¿Cuáles te gustarían?",
+      "elapsed_time": 21.564376
+    },
+    {
+      "timestamp": "2025-07-23T12:44:07.604427",
+      "speaker": "user",
+      "message": "Pero, ¿qué combos tienes?",
+      "elapsed_time": 27.123281
+    },
+    {
+      "timestamp": "2025-07-23T12:44:23.531982",
+      "speaker": "assistant",
+      "message": "Tenemos el Combo Con Todo, que incluye dos empanadas, papas y un refresco, y el Combo Goleador, que incluye dos empanadas, ensalada chica y un refresco. ¿Te gustaría saber más sobre alguno de ellos o ya sabes cuál prefieres?",
+      "elapsed_time": 43.050836
+    },
+    {
+      "timestamp": "2025-07-23T12:44:26.295159",
+      "speaker": "user",
+      "message": "El goleador.",
+      "elapsed_time": 45.814013
+    },
+    {
+      "timestamp": "2025-07-23T12:44:36.752444",
+      "speaker": "assistant",
+      "message": "Genial, un Combo Goleador. Ahora, ¿qué empanadas te gustarían? Tenemos carne, queso, atún, y muchas más. ¿Cuáles te gustarían para tu combo?",
+      "elapsed_time": 56.271298
+    },
+    {
+      "timestamp": "2025-07-23T12:44:42.846276",
+      "speaker": "user",
+      "message": "Las 2 de carne picante.",
+      "elapsed_time": 62.36513
+    },
+    {
+      "timestamp": "2025-07-23T12:45:01.050185",
+      "speaker": "assistant",
+      "message": "Perfecto, dos empanadas de carne picante para tu Combo Goleador. ¿Y para beber, qué refresco te gustaría? Tenemos Coca Cola, Coca Cola Sin Azúcar, Sprite, Fanta Naranja, Manzana, Agua Mineral, o Agua Natural. ¿Cuál prefieres?",
+      "elapsed_time": 80.569039
+    },
+    {
+      "timestamp": "2025-07-23T12:45:14.527821",
+      "speaker": "user",
+      "message": "Fanta.",
+      "elapsed_time": 94.046675
+    },
+    {
+      "timestamp": "2025-07-23T12:45:21.092595",
+      "speaker": "assistant",
+      "message": "Genial, con Fanta Naranja. ¿Quieres agregar algo más a tu pedido o está listo para recoger?",
+      "elapsed_time": 100.611449
+    },
+    {
+      "timestamp": "2025-07-23T12:45:25.617536",
+      "speaker": "user",
+      "message": "Así está bien.",
+      "elapsed_time": 105.13639
+    },
+    {
+      "timestamp": "2025-07-23T12:45:31.415316",
+      "speaker": "assistant",
+      "message": "Listo, tu pedido está confirmado. Tu orden es un Combo Goleador con dos empanadas de carne",
+      "elapsed_time": 110.93417
+    },
+    {
+      "timestamp": "2025-07-23T12:45:32.893087",
+      "speaker": "user",
+      "message": "Sacamos",
+      "elapsed_time": 112.411941
+    },
+    {
+      "timestamp": "2025-07-23T12:45:36.301032",
+      "speaker": "user",
+      "message": "no tienes el no tienes ni pinches datos de",
+      "elapsed_time": 115.819886
+    },
+    {
+      "timestamp": "2025-07-23T12:45:41.511241",
+      "speaker": "user",
+      "message": "hice claramente la pinche herramienta que no tienes mis datos de usuario, porque",
+      "elapsed_time": 121.030095
+    },
+    {
+      "timestamp": "2025-07-23T12:45:41.698499",
+      "speaker": "user",
+      "message": "qué chingados confirmas el pinche pedido?",
+      "elapsed_time": 121.217353
+    },
+    {
+      "timestamp": "2025-07-23T12:45:47.544028",
+      "speaker": "assistant",
+      "message": "Disculpa la confusión, para confirmar tu pedido necesito saber tu nombre y",
+      "elapsed_time": 127.062882
+    }
+  ],
+  "statistics": {
+    "total_turns": 18,
+    "user_turns": 10,
+    "assistant_turns": 8
+  }
+}

@@ -1,0 +1,94 @@
+{
+  "session_id": "VGZkZPyX8ds3PKbPfMeJXk",
+  "restaurant": "Todo Empanadas",
+  "call_start_time": "2025-07-23T06:50:25.061356",
+  "call_end_time": "2025-07-23T06:52:22.796814",
+  "call_duration_seconds": 117.735458,
+  "customer_info": {
+    "name": null,
+    "phone": null
+  },
+  "final_order": {
+    "items_count": 1,
+    "items": [
+      {
+        "name": "Combo Goleador (2 empanadas + ensalada chica + refresco)",
+        "quantity": 1,
+        "description": "PENDIENTE: elegir 2 empanadas y elegir 1 refresco"
+      }
+    ]
+  },
+  "conversation": [
+    {
+      "timestamp": "2025-07-23T06:50:32.403585",
+      "speaker": "assistant",
+      "message": "Todo Empanadas, te atiende Ana, ¿en qué te puedo ayudar?",
+      "elapsed_time": 7.342229
+    },
+    {
+      "timestamp": "2025-07-23T06:50:34.463716",
+      "speaker": "user",
+      "message": "Hola,",
+      "elapsed_time": 9.40236
+    },
+    {
+      "timestamp": "2025-07-23T06:50:37.954410",
+      "speaker": "assistant",
+      "message": "¡Hola! ¿Cómo estás? ¿Qué te gustaría pedir hoy?",
+      "elapsed_time": 12.893054
+    },
+    {
+      "timestamp": "2025-07-23T06:50:43.534754",
+      "speaker": "user",
+      "message": "Que tienes en el menú",
+      "elapsed_time": 18.473398
+    },
+    {
+      "timestamp": "2025-07-23T06:51:09.093703",
+      "speaker": "assistant",
+      "message": "Tenemos una variedad de empanadas, como carne tradicional, atún con queso, y humita. También ofrecemos combos, como el Combo Con Todo, que incluye dos empanadas, papas y refresco, o el Combo Goleador, que lleva dos empanadas y una ensalada chica. Además, tenemos ensaladas, postres y lasaña. ¿Te gustaría probar algo en particular?",
+      "elapsed_time": 44.032347
+    },
+    {
+      "timestamp": "2025-07-23T06:51:22.002053",
+      "speaker": "user",
+      "message": "un combo goleador",
+      "elapsed_time": 56.940697
+    },
+    {
+      "timestamp": "2025-07-23T06:51:30.435709",
+      "speaker": "assistant",
+      "message": "Perfecto, el Combo Goleador lleva dos empanadas y una ensalada chica. ¿Qué empanadas te gustaría elegir?",
+      "elapsed_time": 65.374353
+    },
+    {
+      "timestamp": "2025-07-23T06:51:33.564180",
+      "speaker": "user",
+      "message": "¿De cuáles tienes?",
+      "elapsed_time": 68.502824
+    },
+    {
+      "timestamp": "2025-07-23T06:51:47.682892",
+      "speaker": "assistant",
+      "message": "Tenemos varias opciones de empanadas, como carne tradicional, carne picante, atún con queso, acelga con queso, y muchas más. ¿Cuál te gustaría?",
+      "elapsed_time": 82.621536
+    },
+    {
+      "timestamp": "2025-07-23T06:51:59.119462",
+      "speaker": "user",
+      "message": "Que las 2 sean de carne picante.",
+      "elapsed_time": 94.058106
+    },
+    {
+      "timestamp": "2025-07-23T06:52:11.423115",
+      "speaker": "assistant",
+      "message": "He agregado el Combo Goleador con dos empanadas de carne picante. Ahora, ¿qué tipo de ensalada te gustaría para acompañar? Tenemos la ensalada gaucha chica.",
+      "elapsed_time": 106.361759
+    }
+  ],
+  "statistics": {
+    "total_turns": 11,
+    "user_turns": 5,
+    "assistant_turns": 6
+  }
+}

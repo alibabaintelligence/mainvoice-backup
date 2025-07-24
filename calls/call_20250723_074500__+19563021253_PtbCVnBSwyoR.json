@@ -1,0 +1,81 @@
+{
+  "session_id": "_+19563021253_PtbCVnBSwyoR",
+  "restaurant": "Todo Empanadas",
+  "call_start_time": "2025-07-23T07:43:49.279404",
+  "call_end_time": "2025-07-23T07:45:00.930872",
+  "call_duration_seconds": 71.651468,
+  "customer_info": {
+    "name": "Alejandro",
+    "phone": "8342870544"
+  },
+  "final_order": {
+    "items_count": 2,
+    "items": [
+      {
+        "name": "Carne Picante",
+        "quantity": 2,
+        "description": "sin peticiones especiales"
+      },
+      {
+        "name": "Chistorra con Queso",
+        "quantity": 1,
+        "description": "sin peticiones especiales"
+      }
+    ]
+  },
+  "conversation": [
+    {
+      "timestamp": "2025-07-23T07:43:56.991301",
+      "speaker": "assistant",
+      "message": "Todo Empanadas, te atiende Ana, ¿en qué te puedo ayudar?",
+      "elapsed_time": 7.711897
+    },
+    {
+      "timestamp": "2025-07-23T07:44:05.759697",
+      "speaker": "user",
+      "message": "Hola, oye, te encargo 2 empanadas de carne picante y una de chistorra, por favor.",
+      "elapsed_time": 16.480293
+    },
+    {
+      "timestamp": "2025-07-23T07:44:17.802294",
+      "speaker": "assistant",
+      "message": "Ya tengo tus 2 empanadas de carne picante y una de chistorra. ¿Te gustaría agregar algo más, como un combo o un acompañamiento?",
+      "elapsed_time": 28.52289
+    },
+    {
+      "timestamp": "2025-07-23T07:44:25.372727",
+      "speaker": "user",
+      "message": "No, así está bien.",
+      "elapsed_time": 36.093323
+    },
+    {
+      "timestamp": "2025-07-23T07:44:31.471204",
+      "speaker": "assistant",
+      "message": "Perfecto. Solo necesito tu nombre y número de teléfono para confirmar el pedido.",
+      "elapsed_time": 42.1918
+    },
+    {
+      "timestamp": "2025-07-23T07:44:38.533773",
+      "speaker": "user",
+      "message": "Ok, Alejandro",
+      "elapsed_time": 49.254369
+    },
+    {
+      "timestamp": "2025-07-23T07:44:42.396013",
+      "speaker": "user",
+      "message": "8 3 4 2 8 7 0 5 4 4.",
+      "elapsed_time": 53.116609
+    },
+    {
+      "timestamp": "2025-07-23T07:44:59.921768",
+      "speaker": "assistant",
+      "message": "Parece que hubo un problema al intentar confirmar tu pedido. Déjame revisar. Solo tengo que asegurarme de que todo esté en orden. \n\n¿Te parece si confirmamos que son 2 empanadas de carne picante y 1 de chistorra?",
+      "elapsed_time": 70.642364
+    }
+  ],
+  "statistics": {
+    "total_turns": 8,
+    "user_turns": 4,
+    "assistant_turns": 4
+  }
+}

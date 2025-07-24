@@ -1,0 +1,130 @@
+{
+  "session_id": "_+19563021253_jTVtyhZqD363",
+  "restaurant": "Todo Empanadas",
+  "call_start_time": "2025-07-23T22:56:29.169136",
+  "call_end_time": "2025-07-23T23:05:44.716842",
+  "call_duration_seconds": 555.547706,
+  "customer_info": {
+    "name": "Lavallift",
+    "phone": "1234567890"
+  },
+  "final_order": {
+    "items_count": 1,
+    "items": [
+      {
+        "name": "Combo Goleador (2 empanadas + ensalada chica + refresco)",
+        "quantity": 1,
+        "description": "PENDIENTE: falta elegir 1 empanada(s)"
+      }
+    ]
+  },
+  "conversation": [
+    {
+      "timestamp": "2025-07-23T22:56:36.757126",
+      "speaker": "assistant",
+      "message": "Todo Empanadas, te atiende Ana, ¿en qué te puedo ayudar?",
+      "elapsed_time": 7.58799
+    },
+    {
+      "timestamp": "2025-07-23T22:56:50.261114",
+      "speaker": "user",
+      "message": "Lavallift te puede hacer un pedido.",
+      "elapsed_time": 21.091978
+    },
+    {
+      "timestamp": "2025-07-23T22:56:54.758093",
+      "speaker": "assistant",
+      "message": "¡Claro! Estoy tomando nota. ¿Cuál es tu pedido, por favor?",
+      "elapsed_time": 25.588957
+    },
+    {
+      "timestamp": "2025-07-23T22:57:13.367829",
+      "speaker": "user",
+      "message": "¿Qué tienes ahorita?",
+      "elapsed_time": 44.198693
+    },
+    {
+      "timestamp": "2025-07-23T22:57:27.096993",
+      "speaker": "assistant",
+      "message": "Tenemos empanadas de carne, atún, y queso, entre otras. También tenemos ensaladas, papas gauchas, y algunos combos que incluyen empanadas con papas y refresco. ¿Te gustaría saber más sobre algo en particular?",
+      "elapsed_time": 57.927857
+    },
+    {
+      "timestamp": "2025-07-23T22:57:42.625576",
+      "speaker": "user",
+      "message": "¿Qué combos tienes?",
+      "elapsed_time": 73.45644
+    },
+    {
+      "timestamp": "2025-07-23T22:57:54.426951",
+      "speaker": "assistant",
+      "message": "Tenemos el Combo Con Todo, que incluye dos empanadas, papas y refresco, y el Combo Goleador, que incluye dos empanadas, ensalada chica y refresco. ¿Te interesa alguno de los dos?",
+      "elapsed_time": 85.257815
+    },
+    {
+      "timestamp": "2025-07-23T22:57:58.723737",
+      "speaker": "user",
+      "message": "Tiene un combo goleador, por",
+      "elapsed_time": 89.554601
+    },
+    {
+      "timestamp": "2025-07-23T22:58:16.896293",
+      "speaker": "assistant",
+      "message": "Genial, así que tienes un Combo Goleador con dos empanadas de carne y ensalada chica, ¿y para beber, qué refresco te gustaría? Tenemos Coca Cola, Coca Cola Sin Azúcar, Sprite, Fanta Naranja, Manzana, Agua Mineral o Agua Natural.",
+      "elapsed_time": 107.727157
+    },
+    {
+      "timestamp": "2025-07-23T22:58:22.763554",
+      "speaker": "user",
+      "message": "Un sprite.",
+      "elapsed_time": 113.594418
+    },
+    {
+      "timestamp": "2025-07-23T22:58:33.767726",
+      "speaker": "assistant",
+      "message": "Genial, así que tienes un Combo Goleador con dos empanadas de carne, ensalada chica y un Sprite. ¿Quieres agregar algo más a tu pedido o está listo?",
+      "elapsed_time": 124.59859
+    },
+    {
+      "timestamp": "2025-07-23T22:58:43.805456",
+      "speaker": "user",
+      "message": "Mira, de las empanadas del goleador cámbiame una por",
+      "elapsed_time": 134.63632
+    },
+    {
+      "timestamp": "2025-07-23T22:58:45.047389",
+      "speaker": "user",
+      "message": "una de atún.",
+      "elapsed_time": 135.878253
+    },
+    {
+      "timestamp": "2025-07-23T22:58:45.064977",
+      "speaker": "assistant",
+      "message": "¿Por",
+      "elapsed_time": 135.895841
+    },
+    {
+      "timestamp": "2025-07-23T22:58:58.346761",
+      "speaker": "assistant",
+      "message": "Genial, así que tienes un Combo Goleador con una empanada de carne, una empanada de atún, ensalada chica y un Sprite. ¿Quieres agregar algo más a tu pedido o está listo?",
+      "elapsed_time": 149.177625
+    },
+    {
+      "timestamp": "2025-07-23T22:59:11.629452",
+      "speaker": "user",
+      "message": "No, está listo.",
+      "elapsed_time": 162.460316
+    },
+    {
+      "timestamp": "2025-07-23T22:59:22.737228",
+      "speaker": "assistant",
+      "message": "Lo siento, parece que todavía falta seleccionar una empanada más para tu Combo Goleador. ¿Podrías decirme qué empanada te gustaría para completar tu pedido?",
+      "elapsed_time": 173.568092
+    }
+  ],
+  "statistics": {
+    "total_turns": 17,
+    "user_turns": 8,
+    "assistant_turns": 9
+  }
+}

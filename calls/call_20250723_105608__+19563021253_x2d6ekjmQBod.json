@@ -1,0 +1,21 @@
+{
+  "session_id": "_+19563021253_x2d6ekjmQBod",
+  "restaurant": "Todo Empanadas",
+  "call_start_time": "2025-07-23T10:56:04.203895",
+  "call_end_time": "2025-07-23T10:56:08.229016",
+  "call_duration_seconds": 4.025121,
+  "customer_info": {
+    "name": null,
+    "phone": null
+  },
+  "final_order": {
+    "items_count": 0,
+    "items": []
+  },
+  "conversation": [],
+  "statistics": {
+    "total_turns": 0,
+    "user_turns": 0,
+    "assistant_turns": 0
+  }
+}

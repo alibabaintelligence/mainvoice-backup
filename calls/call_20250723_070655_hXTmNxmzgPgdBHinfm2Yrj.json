@@ -1,0 +1,52 @@
+{
+  "session_id": "hXTmNxmzgPgdBHinfm2Yrj",
+  "restaurant": "Todo Empanadas",
+  "call_start_time": "2025-07-23T07:06:08.643673",
+  "call_end_time": "2025-07-23T07:06:55.578795",
+  "call_duration_seconds": 46.935122,
+  "customer_info": {
+    "name": null,
+    "phone": null
+  },
+  "final_order": {
+    "items_count": 0,
+    "items": []
+  },
+  "conversation": [
+    {
+      "timestamp": "2025-07-23T07:06:16.122057",
+      "speaker": "assistant",
+      "message": "Todo Empanadas, te atiende Ana, ¿en qué te puedo ayudar?",
+      "elapsed_time": 7.478384
+    },
+    {
+      "timestamp": "2025-07-23T07:06:20.933871",
+      "speaker": "user",
+      "message": "Hola, te puedo hacer un pedido.",
+      "elapsed_time": 12.290198
+    },
+    {
+      "timestamp": "2025-07-23T07:06:26.468559",
+      "speaker": "assistant",
+      "message": "¡Claro! ¿Qué te gustaría pedir?",
+      "elapsed_time": 17.824886
+    },
+    {
+      "timestamp": "2025-07-23T07:06:32.063517",
+      "speaker": "user",
+      "message": "¿Qué tienes ahorita?",
+      "elapsed_time": 23.419844
+    },
+    {
+      "timestamp": "2025-07-23T07:06:45.350858",
+      "speaker": "assistant",
+      "message": "Tenemos empanadas de carne, atún, queso, y muchas más. También hay ensaladas, combos, y postres. ¿Te gustaría saber más de algún platillo en particular?",
+      "elapsed_time": 36.707185
+    }
+  ],
+  "statistics": {
+    "total_turns": 5,
+    "user_turns": 2,
+    "assistant_turns": 3
+  }
+}

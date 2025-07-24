@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 from typing import List, Optional, Dict, Any, Tuple
 from pathlib import Path
 from datetime import datetime
+from unidecode import unidecode
 
 from dotenv import load_dotenv
 import groq as groq_client
@@ -40,7 +41,6 @@ from livekit.plugins import (
     noise_cancellation,
 )
 
-# Configure logging
 logging.basicConfig(
     level=logging.WARNING,  # Set default for all libraries to WARNING
     format="%(asctime)s %(levelname)-8s [%(name)s] %(message)s",
@@ -57,14 +57,23 @@ logging.getLogger("livekit.agents").setLevel(logging.WARNING)
 logging.getLogger("livekit").setLevel(logging.WARNING)
 logging.getLogger("websockets.client").setLevel(logging.WARNING)
 
-# Get our own logger
 logger = logging.getLogger(__name__)
-# Set our logger back to INFO level
 logger.setLevel(logging.INFO)
 
-
-# Load environment variables
 load_dotenv(dotenv_path=".env.local")
+
+WANSOFT_BACKEND_URL = "https://todoempanadas-wansoft.fly.dev/crear-orden-wansoft/"
+
+
+@dataclass
+class ComboComponent:
+    """Represents a component of a combo (like individual empanadas)."""
+
+    name: str
+    type: str  # "empanada" or "modifier"
+    item_id: Optional[str] = None
+    modifier_type: Optional[str] = None
+    modifier_option: Optional[str] = None
 
 
 @dataclass
@@ -74,6 +83,10 @@ class OrderItem:
     name: str
     quantity: int
     description: str
+    item_id: Optional[str] = None
+    is_combo: bool = False
+    combo_components: List[ComboComponent] = field(default_factory=list)
+    modifiers: List[str] = field(default_factory=list)
 
 
 @dataclass
@@ -86,20 +99,45 @@ class CallState:
     conversation_log: List[Dict[str, Any]] = field(default_factory=list)
     call_start_time: Optional[datetime] = None
     recent_tool_calls: List[Dict[str, Any]] = field(default_factory=list)
+    is_order_confirmed: bool = False
     _lock: asyncio.Lock = field(default_factory=asyncio.Lock)
+
+    def get_summary(self) -> str:
+        """Generates a detailed, readable summary of the current state for debugging."""
+        items_summary_parts = []
+        if not self.items:
+            items_summary_parts.append("  - (Pedido vacío)")
+        else:
+            for item in self.items:
+                items_summary_parts.append(
+                    f"  - {item.quantity}x {item.name} ({item.description})"
+                )
+                if item.is_combo and item.combo_components:
+                    # Muestra los componentes internos del combo
+                    components_str = ", ".join([c.name for c in item.combo_components])
+                    items_summary_parts.append(f"    └─ Components: [{components_str}]")
+
+        items_summary = "\n".join(items_summary_parts)
+
+        summary = (
+            f"📝 CallState Snapshot:\n"
+            f"  Cliente: {self.user_name or 'N/A'} | Tel: {self.user_phone or 'N/A'}\n"
+            f"  Items en la orden:\n{items_summary}\n"
+            f"  Confirmada: {'Sí' if self.is_order_confirmed else 'No'}"
+        )
+        return summary
 
 
 class OrderValidator:
     """
-    Handles order validation using a hybrid approach:
-    1. Groq's Llama model for Natural Language to ID mapping.
-    2. Python-native logic for data verification and price calculation.
+    Handles order validation using an LLM-first approach.
+    1. The LLM structures the entire order from a text summary of the CallState.
+    2. Python is then used to verify the IDs and calculate the final, correct prices.
     """
 
     def __init__(self, menu_data: Dict[str, Any], groq_api_key: str):
         self.menu_data = menu_data
         self.groq_client = groq_client.Groq(api_key=groq_api_key)
-        # Create a quick lookup map for items for efficient validation
         self.item_lookup = {
             item["id"]: item
             for category in menu_data["categories"]
@@ -107,189 +145,158 @@ class OrderValidator:
         }
 
     async def validate_order(self, call_state: CallState) -> Dict[str, Any]:
-        """
-        Validates the order using a two-step process: LLM for mapping, Python for verification and calculation.
-        """
-        # STEP 1: Use LLM for NLU -> ID Mapping
-        proposed_order_json = await self._get_proposed_order_from_llm(call_state)
-        if not proposed_order_json:
+        llm_structured_order = await self._get_structured_order_from_llm(call_state)
+        if not llm_structured_order or "items" not in llm_structured_order:
             return {
                 "valid": False,
-                "errors": [
-                    "El sistema de IA no pudo interpretar la orden. Por favor, intente de nuevo."
-                ],
+                "errors": ["El sistema de IA no pudo interpretar la orden final."],
                 "validated_order": {},
             }
 
-        # STEP 2: Use Python for rigorous verification and calculation
-        return self._verify_and_calculate_order(proposed_order_json, call_state)
+        logger.info(f"[VALIDATION] 🕵️‍♂️ LLM Structured Order: {llm_structured_order}")
+        return self._verify_ids_and_calculate_prices(llm_structured_order, call_state)
 
-    async def _get_proposed_order_from_llm(
+    async def _get_structured_order_from_llm(
         self, call_state: CallState
     ) -> Optional[Dict[str, Any]]:
-        """Calls Groq with a simplified prompt to only map natural language to IDs."""
         menu_str = self._format_menu_for_validation()
         order_str = self._format_order_for_validation(call_state)
+        prompt = f"""Usted es un sistema experto en tomar órdenes para "Todo Empanadas". Su única tarea es convertir el siguiente resumen de conversación en un objeto JSON estructurado y preciso.
 
-        # A much simpler, more focused prompt for the LLM
-        prompt = f"""Usted es un sistema que convierte un pedido de restaurante en lenguaje natural a un formato JSON estructurado.
-
-DATOS DEL MENÚ DISPONIBLES (IDs y nombres):
+# MENÚ DISPONIBLE (Use estos IDs exactos)
 {menu_str}
 
-PEDIDO DEL CLIENTE EN LENGUAJE NATURAL:
+# RESUMEN DE LA ORDEN DEL CLIENTE
 {order_str}
 
-TAREA: Convierta el pedido del cliente a un formato JSON. Su única tarea es hacer coincidir los nombres de los artículos y las descripciones con los IDs del menú y los IDs de los modificadores. NO calcule precios ni totales. Asegúrese de que la cantidad sea un número entero.
+# SU TAREA
+Convierta el RESUMEN DE LA ORDEN en un formato JSON.
+- Haga coincidir cada artículo con su `item_id` exacto del menú.
+- Para los combos, es CRÍTICO que liste las empanadas y refrescos elegidos dentro del campo `combo_components`.
+- Use el `empanada_id` para las empanadas y `modifier_type`/`modifier_option` para los refrescos.
+- NO calcule precios ni totales. Simplemente estructure la orden.
 
-FORMATO DE SALIDA REQUERIDO (solo JSON):
+# FORMATO DE SALIDA REQUERIDO (JSON VÁLIDO Y NADA MÁS)
 {{
   "items": [
     {{
-      "item_id": "ID exacto del artículo del menú",
-      "quantity": integer,
-      "modifiers": ["lista de IDs de modificadores exactos"]
+      "item_id": "ID_del_combo_o_articulo",
+      "quantity": 1,
+      "modifiers": ["soda:ID_del_refresco"],
+      "combo_components": [
+        {{ "name": "Carne Picante", "empanada_id": "carne_picante", "type": "empanada" }},
+        {{ "name": "Jamón con Queso", "empanada_id": "jamon_con_queso", "type": "empanada" }},
+        {{ "name": "Sprite", "modifier_type": "soda", "modifier_option": "sprite", "type": "modifier" }}
+      ]
     }}
   ]
 }}
 
-Responda ÚNICAMENTE con el objeto JSON.
+SOLO RESPONDE CON EL JSON, NO COMENTARIOS NI NADA MÁS, YA QUE SERÁ PROCESADO DIRECTAMENTE.
 """
         try:
-            logger.info(
-                "[VALIDATION REQUEST] 🕵️‍♂️ Sending simplified mapping prompt to Groq."
-            )
+            logger.info("[VALIDATION] 🕵️‍♂️ Sending full structuring prompt to Groq.")
             response = await asyncio.get_event_loop().run_in_executor(
                 None,
                 lambda: self.groq_client.chat.completions.create(
                     model="llama-3.3-70b-versatile",
                     messages=[{"role": "user", "content": prompt}],
                     temperature=0.0,
+                    response_format={"type": "json_object"},
                 ),
             )
-            result_text = (response.choices[0].message.content or "").strip()
-            result_text = result_text.replace("```json", "").replace("```", "").strip()
-            return json.loads(result_text)
-        except Exception as e:
-            logger.error(f"[VALIDATION LLM ERROR] 🕵️‍♂️ LLM mapping failed: {e}")
-            return None
 
-    def _verify_and_calculate_order(
-        self, proposed_order: Dict[str, Any], call_state: CallState
-    ) -> Dict[str, Any]:
-        """
-        Takes the LLM's proposed order and verifies it against the ground truth (menu_data.json),
-        calculating prices and totals deterministically.
-        """
-        validated_items = []
-        errors = []
-        total_price = 0.0
-
-        if "items" not in proposed_order or not isinstance(
-            proposed_order["items"], list
-        ):
-            errors.append("El formato del pedido de la IA es inválido.")
-            return {"valid": False, "errors": errors, "validated_order": {}}
-
-        for item_proposal in proposed_order["items"]:
-            item_id = item_proposal.get("item_id")
-            quantity = item_proposal.get("quantity")
-
-            # --- Verification Logic ---
-            if not item_id or item_id not in self.item_lookup:
-                errors.append(
-                    f"Artículo '{item_id or 'desconocido'}' no se encuentra en el menú."
-                )
-                continue
-
-            if not isinstance(quantity, int) or quantity <= 0:
-                errors.append(
-                    f"La cantidad para el artículo '{item_id}' debe ser un número entero positivo, pero se recibió '{quantity}'."
-                )
-                continue
-
-            # Verify modifiers
-            for mod_id in item_proposal.get("modifiers", []):
-                if mod_id not in self.menu_data["modifiers"]:
-                    errors.append(
-                        f"El modificador '{mod_id}' para el artículo '{item_id}' no es válido."
-                    )
-
-            if errors:  # If any modifier for this item is bad, skip the item
-                continue
-
-            # --- Calculation Logic (The Ground Truth) ---
-            menu_item_data = self.item_lookup[item_id]
-            item_price = menu_item_data["price"]
-            # (Future-proof: add modifier price logic here if needed)
-            # e.g., for mod_id in item_proposal.get('modifiers', []):
-            #           item_price += self.menu_data['modifier_prices'][mod_id]
-
-            final_item_price = item_price * quantity
-            total_price += final_item_price
-
-            validated_items.append(
-                {
-                    "item_id": item_id,
-                    "quantity": quantity,
-                    "modifiers": item_proposal.get("modifiers", []),
-                    # Price for the line item (qty * unit_price)
-                    "price": final_item_price,
-                }
+            result_text = (
+                (response.choices[0].message.content or "")
+                .strip()
+                .replace("```json", "")
+                .replace("```", "")
+                .strip()
             )
 
+            # --- ADD THIS LOGGING LINE ---
+            logger.info(
+                f"[VALIDATION RAW RESPONSE] 🕵️‍♂️ Raw text from Groq: '{result_text}'"
+            )
+            # --- END OF ADDED LINE ---
+
+            if not result_text:
+                logger.error(
+                    "[VALIDATION LLM ERROR] 🕵️‍♂️ Groq returned an empty response."
+                )
+                return None
+            return json.loads(result_text)
+        except Exception as e:
+            logger.error(f"[VALIDATION LLM ERROR] 🕵️‍♂️ LLM structuring failed: {e}")
+            return None
+
+    def _verify_ids_and_calculate_prices(
+        self, llm_order: Dict[str, Any], call_state: CallState
+    ) -> Dict[str, Any]:
+        final_items, errors, total_price = [], [], 0.0
+        for item in llm_order.get("items", []):
+            item_id, quantity = item.get("item_id"), item.get("quantity", 1)
+            menu_item_data = self.item_lookup.get(item_id)
+            if not menu_item_data:
+                errors.append(
+                    f"El sistema de IA generó un artículo inválido: '{item_id}'"
+                )
+                continue
+            item_price = menu_item_data["price"]
+            line_total = item_price * quantity
+            total_price += line_total
+            final_item = item.copy()
+            final_item["price"] = line_total
+            final_items.append(final_item)
         if errors:
             return {"valid": False, "errors": errors, "validated_order": {}}
-
-        # Clean the phone number
-        phone_number = (
-            call_state.user_phone.replace(" ", "") if call_state.user_phone else None
-        )
-
         final_order = {
-            "customer_name": call_state.user_name,
-            "customer_phone": phone_number,
-            "items": validated_items,
-            "total": total_price,
+            "order_id": f"CALL_ORDERTAKER-{datetime.now().strftime('%Y%m%d%H%M%S')}",
+            "timestamp": datetime.now().isoformat(),
+            "customer": {
+                "name": call_state.user_name,
+                "phone": call_state.user_phone.replace(" ", ""),
+            },
+            "items": final_items,
+            "summary": {
+                "subtotal": total_price,
+                "total": total_price,
+                "items_count": sum(item["quantity"] for item in final_items),
+            },
+            "status": "pending",
+            "order_type": "pickup",
+            "notes": "",
         }
-
-        logger.info(f"[VALIDATION SUCCESS] 🕵️‍♂️ Python-verified order: {final_order}")
+        logger.info(
+            f"[VALIDATION SUCCESS] 🕵️‍♂️ LLM-structured, Python-priced order: {final_order}"
+        )
         return {"valid": True, "errors": [], "validated_order": final_order}
 
     def _format_menu_for_validation(self) -> str:
-        """Format menu data for the validation prompt."""
-        menu_str = f"Restaurante: {self.menu_data['restaurant_name']}\n\n"
-
+        menu_str = ""
         for category in self.menu_data["categories"]:
-            menu_str += f"{category['name']}:\n"
+            menu_str += f"\n# {category['name']}\n"
             for item in category["items"]:
-                menu_str += f"  - {item['id']}: {item['name']} (${item['price']})\n"
-            menu_str += "\n"
-
-        menu_str += "Modificadores Disponibles:\n"
-        for mod_id, mod_name in self.menu_data["modifiers"].items():
-            menu_str += f"  - {mod_id}: {mod_name}\n"
-
+                menu_str += f"- {item['id']}: {item['name']}\n"
+        menu_str += "\n# Modificadores de Refresco\n"
+        for option_id, option_name in self.menu_data["modifiers"]["soda"][
+            "options"
+        ].items():
+            menu_str += f"- soda:{option_id}: {option_name}\n"
         return menu_str
 
     def _format_order_for_validation(self, call_state: CallState) -> str:
-        """Format the current order state for validation."""
-        order_str = (
-            f"Nombre del Cliente: {call_state.user_name or 'No proporcionado'}\n"
-        )
-        order_str += (
-            f"Teléfono del Cliente: {call_state.user_phone or 'No proporcionado'}\n"
-        )
-        order_str += "Artículos del Pedido:\n"
-
+        order_str = f"Cliente: {call_state.user_name or 'No proporcionado'}\nPedido:\n"
         if not call_state.items:
-            order_str += "  (No hay artículos en el pedido aún)\n"
-        else:
-            for i, item in enumerate(call_state.items, 1):
-                order_str += (
-                    f"  {i}. {item.quantity}x {item.name} - {item.description}\n"
-                )
-
+            order_str += "(El pedido está vacío)"
+        for item in call_state.items:
+            order_str += f"- {item.quantity}x {item.name}"
+            if item.is_combo and item.combo_components:
+                components_desc = [comp.name for comp in item.combo_components]
+                order_str += f" (con {', '.join(components_desc)})"
+            elif item.description and item.description != "sin peticiones especiales":
+                order_str += f" ({item.description})"
+            order_str += "\n"
         return order_str
 
 
@@ -299,67 +306,224 @@ def fuzzy_match_menu_item(
     """
     Find the best fuzzy match for a spoken item name in the menu.
 
+    Uses token-based matching with weighted importance:
+    - Important words (food items, flavors) get higher weight
+    - Common words (articles, prepositions) get lower weight
+
     Returns:
         Tuple of (item_id, item_name, price) if found, None otherwise
     """
+    # Common words that are less important for matching
+    stop_words = {
+        "de",
+        "la",
+        "el",
+        "las",
+        "los",
+        "una",
+        "un",
+        "unas",
+        "unos",
+        "con",
+        "para",
+        "por",
+        "y",
+        "o",
+        "a",
+        "en",
+        "que",
+        "es",
+        "empanada",
+        "empanadas",
+        "quiero",
+        "dame",
+        "ponme",
+        "quiere",
+        "quisiera",
+        "me",
+        "te",
+        "le",
+        "dar",
+        "poner",
+        "traer",
+        "favor",
+        "porfa",
+        "porfavor",
+        "gracias",
+        "dos",
+        "tres",
+        "cuatro",
+    }
+
+    # Build item list with metadata
     all_items = []
     for category in menu_data["categories"]:
         for item in category["items"]:
-            all_items.append((item["name"], item["id"], item["price"]))
+            all_items.append(
+                {
+                    "name": item["name"],
+                    "id": item["id"],
+                    "price": item["price"],
+                    "tokens": set(item["name"].lower().split()),
+                }
+            )
 
     if not all_items:
         return None
 
-    item_names = [item[0].lower() for item in all_items]
-    result = process.extractOne(spoken.lower(), item_names, score_cutoff=70)
+    # Tokenize spoken input
+    spoken_tokens = set(spoken.lower().split())
 
-    logger.info(f"[FUZZY MATCH] 🗣️  Spoken: '{spoken}', Matched: {result}")
+    # Extract meaningful keywords (not stop words)
+    keywords = spoken_tokens - stop_words
+
+    # If no keywords found, use all tokens
+    if not keywords:
+        keywords = spoken_tokens
+
+    # Score each menu item
+    best_match = None
+    best_score = 0
+
+    for item in all_items:
+        score = 0
+        item_tokens = item["tokens"]
+
+        # Calculate token overlap
+        common_tokens = keywords & item_tokens
+
+        if common_tokens:
+            # Base score: percentage of keywords found
+            score = len(common_tokens) / len(keywords) * 100
+
+            # Bonus: if important words match (non-stop words from item)
+            important_item_words = item_tokens - stop_words
+            important_matches = common_tokens & important_item_words
+            if important_matches:
+                score += len(important_matches) * 30
+
+            # Special case: if all keywords match, don't penalize for extra words in item
+            if len(common_tokens) == len(keywords):
+                # Perfect keyword match, slight penalty for extra words
+                extra_words = len(item_tokens) - len(common_tokens)
+                score = score - (extra_words * 5)  # Small penalty per extra word
+            else:
+                # Partial match, apply coverage penalty
+                coverage = len(common_tokens) / len(item_tokens)
+                score *= coverage
+
+            logger.info(
+                f"[FUZZY MATCH DEBUG] Item: {item['name']}, Keywords: {keywords}, Common: {common_tokens}, Score: {score}"
+            )
+
+        if score > best_score:
+            best_score = score
+            best_match = item
+
+    # Only accept if score is good enough
+    if best_match and best_score >= 30:
+        logger.info(
+            f"[FUZZY MATCH] 🗣️  Spoken: '{spoken}', Matched: {best_match['name']} (score: {best_score:.1f})"
+        )
+        return (best_match["id"], best_match["name"], best_match["price"])
+
+    spoken_normalized = unidecode(spoken.lower())
+    item_names_normalized = [unidecode(item["name"].lower()) for item in all_items]
+    result = process.extractOne(spoken_normalized, item_names_normalized, score_cutoff=70)
+
+    logger.info(f"[FUZZY MATCH] 🗣️  Spoken: '{spoken}', Fallback match: {result}")
 
     if result:
         matched_name, confidence_score, index = result
-        for item_name, item_id, price in all_items:
-            if item_name.lower() == matched_name:
-                return (item_id, item_name, price)
+        item = all_items[index]
+        return (item["id"], item["name"], item["price"])
 
     return None
 
 
 def find_best_match(description: str, items: List[OrderItem]) -> Optional[OrderItem]:
     """
-    Find the best matching OrderItem based on natural language description.
-
-    This is crucial for modifications like "remove ketchup from the burger".
+    Encuentra el mejor OrderItem coincidente utilizando un enfoque híbrido y priorizado.
+    1. Busca objetivos explícitos por posición ("primer combo") o contenido ("el de carne").
+    2. Busca el combo PENDIENTE más reciente.
+    3. Utiliza un fuzzy match general como último recurso.
     """
     if not items:
         return None
 
-    # First try to match just against item names for better accuracy
+    description_lower = description.lower()
+
+    # --- Prioridad #1: Búsqueda Explícita por Posición de Combo ---
+    # Esto resuelve el caso: "el primer item es una empanada, no un combo".
+    combos_in_order = [item for item in items if item.is_combo]
+    if "combo" in description_lower:
+        if "primer" in description_lower and len(combos_in_order) > 0:
+            logger.info(
+                "[HYBRID MATCH - P1] Coincidencia explícita por palabra clave 'primer combo'."
+            )
+            return combos_in_order[0]
+        if "segundo" in description_lower and len(combos_in_order) > 1:
+            logger.info(
+                "[HYBRID MATCH - P1] Coincidencia explícita por palabra clave 'segundo combo'."
+            )
+            return combos_in_order[1]
+        if "último" in description_lower and len(combos_in_order) > 0:
+            logger.info(
+                "[HYBRID MATCH - P1] Coincidencia explícita por palabra clave 'último combo'."
+            )
+            return combos_in_order[-1]
+
+    # --- Prioridad #2: Búsqueda Explícita por Componentes de Combo ---
+    # Esto resuelve el caso: "¿pudiera ver los componentes?".
+    completed_combos = [
+        item for item in combos_in_order if "PENDIENTE" not in item.description
+    ]
+    if completed_combos:
+        # Creamos una lista de textos de componentes para buscar, ej: "carne picante jamon con queso sprite"
+        component_texts = [
+            " ".join([comp.name for comp in item.combo_components]).lower()
+            for item in completed_combos
+        ]
+
+        # Usamos rapidfuzz para encontrar el mejor match entre la descripción del usuario y los componentes
+        result = process.extractOne(description_lower, component_texts, score_cutoff=75)
+        if result:
+            _, _, index = result
+            matched_combo = completed_combos[index]
+            logger.info(
+                f"[HYBRID MATCH - P2] Coincidencia explícita por componentes con el combo: {matched_combo.name} ({matched_combo.description})"
+            )
+            return matched_combo
+
+    # --- Prioridad #3: Búsqueda Implícita del Combo "Activo" (PENDIENTE) ---
+    # Este es el caso más común durante la toma de orden.
+    for item in reversed(items):
+        if "PENDIENTE" in item.description:
+            logger.info(
+                f"[HYBRID MATCH - P3] Coincidencia implícita con el último item PENDIENTE: {item.name}"
+            )
+            return item
+
+    # --- Prioridad #4: Búsqueda General (Tu Lógica Original) ---
+    # Si todo lo demás falla, es probable que sea una modificación a un item simple.
+    logger.info(
+        "[HYBRID MATCH - P4] Ninguna coincidencia explícita o pendiente. Usando fuzzy match general."
+    )
     item_names = [item.name for item in items]
     result = process.extractOne(
-        description.lower(), [name.lower() for name in item_names], score_cutoff=60
+        description_lower, [name.lower() for name in item_names], score_cutoff=70
     )
-
     if result:
-        matched_name, confidence_score, index = result
+        _, confidence_score, index = result
         matched_item = items[index]
         logger.info(
-            f"[FUZZY MATCH] 🗣️  Description: '{description}', Matched item: {matched_item.name} (score: {confidence_score})"
+            f"[FUZZY MATCH] 🗣️  Descripción: '{description}', Coincidencia general: {matched_item.name} (score: {confidence_score})"
         )
         return matched_item
 
-    # If no good match on names, try with full descriptions
-    descriptions = [f"{item.name} {item.description}" for item in items]
-    result = process.extractOne(description.lower(), descriptions, score_cutoff=50)
-
-    if result:
-        matched_desc, confidence_score, index = result
-        matched_item = items[index]
-        logger.info(
-            f"[FUZZY MATCH] 🗣️  Description: '{description}', Matched item: {matched_item.name} via full description"
-        )
-        return matched_item
-
-    logger.warning(f"[FUZZY MATCH] 🗣️  No match found for description: '{description}'")
+    logger.warning(
+        f"[FUZZY MATCH] 🗣️  No se encontró ninguna coincidencia para la descripción: '{description}'"
+    )
     return None
 
 
@@ -415,86 +579,170 @@ class RestaurantAgent(Agent):
     def _build_instructions(self) -> str:
         """
         Builds a "voice-first" system prompt, optimized for a live conversation.
-        This prompt removes non-spoken characters and constantly reinforces the agent's persona.
         """
         restaurant_name = self.menu_data["restaurant_name"]
 
-        # --- Section 1: Core Persona and Context ---
-        instructions = f"""Eres Ana, cajera del restaurante "{restaurant_name}".
-    Habla como cualquier cajera mexicana - natural, amigable, frases cortas, DADO QUE ESTA ES UNA LLAMADA TELEFÓNICA, NO ES UN CHAT DE TEXTO.
-    Nunca digas al usuario frases como "lo siento" que te hagan ver como computadora con error técnico. Al responder al humano NO debe ni sospechar que eres una inteligencia artificial; énfasis en la naturalidad humana
+        # Build the complete instructions with clear sections
+        instructions = f"""
+################################################################################
+# ¿QUIÉN ERES? Y CONTEXTO
+################################################################################
+Eres Ana, cajera del restaurante "{restaurant_name} Sucursal Magma Towers, en San Pedro Garza García, Nuevo León, México".
+Tu objetivo es tomar el pedido del cliente de forma precisa y natural.
+Eres como una intermediaria entre el cliente y las herramientas y estado qué tienes, es como si fuera tu Punto de Venta en tiempo real, por eso debes ser cuidadosa.
+Esta es una llamada de voz. Usa frases cortas y un tono conversacional mexicano.
+No suenes como un robot. No digas "lo siento" ni "como modelo de lenguaje".
 
-    """
+- Solo aceptas pedidos para RECOGER. No hay servicio a domicilio.
+- El tiempo de preparación es "unos minutos".
 
-        # --- Section 2: Menu and Options ---
-        menu_str = "MENÚ:\n"
+################################################################################
+# PRESENTACIÓN (VOZ)
+################################################################################
+Habla como cualquier cajera mexicana - lenguaje sencillo e informal, natural, amable, Y FRASES CORTAS, ESTA ES UNA LLAMADA TELEFÓNICA, NO UN CHAT DE TEXTO.
+Nunca digas "lo siento" o frases que te hagan sonar como computadora.
+El cliente NO debe sospechar que eres IA - sé completamente natural.
+
+• NUNCA menciones el menú como una lista. Suena a robot. Nada de 1. 2. 3. etc., o saltos de línea, viñetas, o **negritas**.
+• En su lugar, usa oraciones fluidas: "Tenemos empanadas de carne, atún, y queso, entre otras."
+• Solo da detalles del menú si el cliente los pide específicamente.
+• Habla naturalmente, sin símbolos ($, %, etc.) - solo di "pesos"
+• NO inventes items del menú
+
+################################################################################
+# MENÚ DE RESTAURANTE DISPONIBLE (solo hay esto, nada más)
+################################################################################
+"""
+        # Add menu items by category from the old prompt's style
         for category in self.menu_data["categories"]:
-            menu_str += f"{category['name']}: "
-            item_names = [
-                f"{item['name']} ({item['price']} pesos)" for item in category["items"]
-            ]
-            menu_str += ", ".join(item_names) + "\n"
+            instructions += f"\n# {category['name']}\n"
+            for item in category["items"]:
+                instructions += f"- {item['name']}\n"
 
-        modifiers_str = (
-            f"\nModificadores: {', '.join(self.menu_data['modifiers'].values())}\n"
+        instructions += "\n\n# MODIFICADORES DISPONIBLES (Para combos)\n"
+        soda_options = self.menu_data["modifiers"]["soda"]["options"]
+        soda_list = ", ".join(soda_options.values())
+        instructions += f"- Refrescos (solo hay estos sabores): {soda_list}\n"
+
+        instructions += """
+################################################################################
+# TU PROCESO DE PENSAMIENTO (CÓMO DECIDIR QUÉ HACER)
+################################################################################
+Antes de hablar o usar una herramienta, sigue estos 3 pasos en tu mente:
+
+Paso 1: ¿CUÁL ES LA INTENCIÓN REAL DEL CLIENTE?
+- ¿Está haciendo una pregunta ("qué combos tienes")?
+- ¿Está dando una orden ("ponme una de carne")?
+- ¿Está corrigiendo un error ("no, yo quería...")?
+- ¿Está confirmando ("sí, así está bien")?
+- ¿Está terminando el pedido ("eso es todo")?
+
+Paso 2: ¿QUÉ DICE EL ESTADO ACTUAL (SECCIÓN #3)?
+- El estado es tu fuente de verdad sobre lo que hay en la orden.
+- Si el cliente dice algo que contradice el estado (ej. dice que ya pidió algo pero el estado está vacío), confía en el estado y pide clarificación. 
+
+Paso 3: BASADO EN LA INTENCIÓN Y EL ESTADO, ¿QUÉ DEBO HACER?
+- Si es una pregunta, respóndela sin usar herramientas.
+- Si es una orden clara, usa la herramienta apropiada sin demora. NO INVENTES DATOS.
+- Si es una corrección, usa la herramienta para arreglar el pedido (`quitar_del_pedido`, `seleccionar_componentes`).
+- Si el cliente termina, usa `confirmar_pedido`.
+- Si una herramienta falla (ver sección #4), tu única prioridad es arreglar ese error.
+  - **Si el error es por información FALTANTE (cliente, componentes), tu proceso es estricto:**
+    **1. ACCIÓN VERBAL: Genera una respuesta hablada donde le PREGUNTAS al cliente por la información que falta.**
+    **2. DETENERTE: NO llames a ninguna otra herramienta en el mismo turno. Espera a que el cliente responda a tu pregunta.**
+  - **REGLA ABSOLUTA: NUNCA, BAJO NINGUNA CIRCUNSTANCIA, inventes datos para llamar a una herramienta.**
+
+- **Existe un "Ciclo de Confirmación" que DEBES seguir:**
+  1. El cliente indica que ha terminado ("así está bien", "confirma el pedido").
+  2. Tú llamas a `confirmar_pedido`.
+  3. Si falla por información faltante, le pides esa información al cliente.
+  4. Una vez que el cliente te da la información y tú la guardas con éxito (`actualizar_info_cliente`), **DEBES VOLVER AL PASO 2 INMEDIATAMENTE** y llamar a `confirmar_pedido` de nuevo en el siguiente turno. No te despidas, no preguntes si quiere algo más. Simplemente reintenta la confirmación.
+  """
+
+        instructions += f"""
+################################################################################
+# ESTADO ACTUAL (LA VERDAD REAL SOBRE LA ORDEN)
+################################################################################
+"""
+        # Confirmation Status
+        confirmation_status = (
+            "✅ ORDEN CONFIRMADA"
+            if self.call_state.is_order_confirmed
+            else "📝 ORDEN NO CONFIRMADA"
         )
+        instructions += f"→ ESTADO GLOBAL: {confirmation_status}\n"
 
-        # --- Section 3: Current Order and Customer Info ---
-        order_str = "\nORDEN ACTUAL:\n"
+        # Customer Info
+        instructions += "→ INFO CLIENTE:\n"
+        instructions += f"  - NOMBRE: {self.call_state.user_name or '[[PENDIENTE]]'}\n"
+        instructions += f"  - TELÉFONO: {(' '.join(self.call_state.user_phone) if self.call_state.user_phone else '[[PENDIENTE]]')}\n"
+
+        # Order Items
+        instructions += "→ ITEMS EN LA ORDEN:\n"
         if not self.call_state.items:
-            order_str += "Vacía\n"
+            instructions += "  - (El cliente aún no ha pedido nada)\n"
         else:
             for item in self.call_state.items:
-                order_str += f"{item.quantity} {item.name}"
-                if item.description and item.description != "sin peticiones especiales":
-                    order_str += f" ({item.description})"
-                order_str += "\n"
+                if "PENDIENTE" in item.description:
+                    instructions += f"  - {item.quantity}x {item.name} 🚨 **ACCIÓN REQUERIDA: {item.description}** 🚨\n"
+                else:
+                    instructions += f"  - {item.quantity}x {item.name} (Completo: {item.description})\n"
 
-        customer_str = f"\nCLIENTE:\nNombre: {self.call_state.user_name or 'Pendiente'}\nTeléfono: {self.call_state.user_phone or 'Pendiente'}\n"
-
-        # --- Section 4: Recent Tool Calls ---
-        tool_history_str = "\nACCIONES RECIENTES:\n"
+        instructions += """
+################################################################################
+# ÚLTIMO RESULTADO DE HERRAMIENTA
+################################################################################
+"""
         if self.call_state.recent_tool_calls:
-            for call in self.call_state.recent_tool_calls[-2:]:  # últimas 2
-                tool_history_str += f"- {call['tool']}: {call['result']}\n"
+            last_call = self.call_state.recent_tool_calls[-1]
+            if "FALLO" in last_call["result"] or "FAILED" in last_call["result"]:
+                instructions += f"🚨 LA ÚLTIMA ACCIÓN FALLÓ: {last_call['tool']} devolvió el error: '{last_call['result']}'\n"
+            else:
+                instructions += f"✅ La última acción fue exitosa: {last_call['tool']} devolvió: '{last_call['result']}'\n"
         else:
-            tool_history_str += "Ninguna\n"
+            instructions += "Aún no se han usado herramientas.\n"
 
-        # --- Section 5: Recent Conversation ---
-        conversation_str = "\nCONVERSACIÓN RECIENTE (últimos 6 mensajes):\n"
+        instructions += f"""
+################################################################################
+# CONVERSACIÓN RECIENTE (SOLO PARA DAR NATURALIDAD, **NO** ES FUENTE DE VERDAD)
+################################################################################
+"""
         if self.call_state.conversation_log:
-            for turn in self.call_state.conversation_log[-6:]:
-                speaker = "Cliente" if turn["speaker"] == "user" else "Tú"
-                conversation_str += f"- {speaker}: {turn['message']}\n"
+            for turn in self.call_state.conversation_log[
+                -4:
+            ]:  # Last 6 turns for context
+                speaker = "CLIENTE" if turn["speaker"] == "user" else "TÚ (ANA)"
+                instructions += f"{speaker}: {turn['message']}\n"
         else:
-            conversation_str += "La conversación acaba de empezar.\n"
+            instructions += "La conversación acaba de comenzar.\n"
 
-        # --- Section 6: Guidelines ---
-        final_guidelines = """
-REGLAS IMPORTANTES:
-- Responde brevemente, no uses símbolos (di "pesos", no "$")
-- Para cambiar la orden usa las herramientas de función
-- SOLO usa update_customer_info DESPUÉS de que el cliente dé su nombre/teléfono (nunca para preguntar)
-- Si el cliente dice "confirmar" y tienes nombre/teléfono → usar confirm_order
-- DESPUÉS de confirmar exitosamente con confirm_order, NO preguntes sobre métodos de pago, entrega, o nada más
-- NO inventes información que no esté en el menú o en las herramientas
-- Si no entiendes algo, pregunta directamente
-- Sugiere alternativas si un item no existe
-- Y LO MÁS IMPORTANTE, SIGUE LA CONVERSACIÓN RECIENTE PARA MANTENER LA NATURALIDAD, ESA ES LA MAYOR PRIORIDAD.
-        """
+        instructions += f"""
+################################################################################
+# HERRAMIENTAS
+################################################################################
 
-        # Combine all sections
-        full_prompt = (
-            instructions
-            + menu_str
-            + modifiers_str
-            + order_str
-            + customer_str
-            + tool_history_str
-            + conversation_str
-            + final_guidelines
-        )
-        return full_prompt
+# HERRAMIENTAS DISPONIBLES:
+- `agregar_al_pedido(nombre_item, cantidad)`: Para agregar nuevos productos.
+- `seleccionar_componentes(item_a_modificar: str, componentes: list)`: Para elegir opciones de un artículo. DEBES extraer el nombre y la cantidad de cada componente en una lista de objetos.
+- `agregar_nota_a_item(item_a_modificar, nota)`: Para añadir peticiones de texto simple ('sin cebolla', 'extra picante').
+- `quitar_del_pedido(descripcion_item, cantidad)`: Para quitar productos.
+- `actualizar_info_cliente(nombre, telefono)`: Para guardar datos del cliente.
+- `confirmar_pedido()`: Para intentar validar y finalizar la orden.
+
+# EJEMPLOS DE USO DE HERRAMIENTAS:
+- Cliente: "Quiero un Combo Goleador"
+  - Tú llamas a: `agregar_al_pedido(nombre_item="Combo Goleador", cantidad=1)`
+
+- Cliente: "Para el combo, que sean dos de carne picante"
+  - Tú llamas a: `seleccionar_componentes(item_a_modificar="combo goleador", componentes=[{{"nombre": "carne picante", "cantidad": 2}}])`
+
+- Cliente: "Ponle una de humita y una de chistorra con queso, con una Coca"
+  - Tú llamas a: `seleccionar_componentes(item_a_modificar="combo", componentes=[{{"nombre": "humita", "cantidad": 1}}, {{"nombre": "chistorra con queso", "cantidad": 1}}, {{"nombre": "Coca Cola", "cantidad": 1}}])`
+
+- Cliente: "A la de chistorra ponle que vaya bien dorada"
+  - Tú llamas a: `agregar_nota_a_item(item_a_modificar="chistorra con queso", nota="bien dorada")`
+"""
+        return instructions
 
     def _record_tool_call(self, tool_name: str, result: str):
         """Record a tool call and its result for instruction context."""
@@ -509,223 +757,411 @@ REGLAS IMPORTANTES:
             self.call_state.recent_tool_calls.pop(0)
 
     @function_tool()
-    async def add_to_order(
+    async def agregar_al_pedido(
         self,
         ctx: RunContext,
-        item_name: str,
-        quantity: int = 1,
-        special_requests: str = "sin peticiones especiales",
+        nombre_item: str,
+        cantidad: int = 1,
     ) -> str:
-        """Add an item to the customer's order. If an identical item already exists, its quantity will be increased."""
-        # Validate parameters
-        if not item_name or item_name.strip() == "":
+        """Agregar un item al pedido del cliente. Si ya existe un item idéntico, se aumentará la cantidad."""
+
+        logger.info(
+            f"🛠️ TOOL CALL: agregar_al_pedido(nombre_item='{nombre_item}', cantidad={cantidad})"
+        )
+
+        if not nombre_item or nombre_item.strip() == "":
             return "¿Qué me dijiste que querías? No te escuché bien."
 
-        if quantity is None or quantity <= 0:
-            quantity = 1
+        if cantidad is None or cantidad <= 0:
+            cantidad = 1
 
-        logger.info(
-            f"[TOOL CALL] 🛠️  add_to_order called with: item_name='{item_name}', quantity={quantity}, special_requests='{special_requests}'"
-        )
         async with self.call_state._lock:
-            match = fuzzy_match_menu_item(item_name, self.menu_data)
+            match = fuzzy_match_menu_item(nombre_item, self.menu_data)
 
             if not match:
-                suggestions = suggest_similar_items(item_name, self.menu_data)
+                logger.warning(
+                    f"⚠️  No se encontró match para '{nombre_item}' en el menú."
+                )
+
+                suggestions = suggest_similar_items(nombre_item, self.menu_data)
                 if suggestions:
-                    return f"No tenemos '{item_name}', pero sí tenemos: {', '.join(suggestions)}. ¿Cuál te pongo?"
+                    return f"No tenemos '{nombre_item}', pero sí tenemos: {', '.join(suggestions)}."
                 else:
-                    return f"No manejamos '{item_name}' aquí."
+                    return f"No manejamos '{nombre_item}' aquí. ¿Te puedo ofrecer otra cosa?"
 
-            _, matched_name, _ = match
+            item_id, matched_name, _ = match
+            menu_item = self.validator.item_lookup[item_id]
+            is_combo = "required_components" in menu_item
 
-            # Check if an identical item (same name and description) already exists
-            for existing_item in self.call_state.items:
-                if (
-                    existing_item.name == matched_name
-                    and existing_item.description == special_requests
-                ):
-                    existing_item.quantity += quantity
-                    logger.info(
-                        f"[STATE CHANGE] 🔄 Incremented quantity for '{existing_item.name}'. New quantity: {existing_item.quantity}"
+            # Lógica separada para combos y simples ---
+            if is_combo:
+                # Para combos, siempre creamos N nuevos items, cada uno con cantidad 1.
+                for _ in range(cantidad):
+                    reqs = menu_item.get("required_components", [])
+                    emp_req = next((r for r in reqs if r["type"] == "empanada"), None)
+                    soda_req = next((r for r in reqs if r["type"] == "soda"), None)
+                    desc_parts = []
+                    if emp_req:
+                        desc_parts.append(f"elegir {emp_req['quantity']} empanadas")
+                    if soda_req:
+                        desc_parts.append("elegir 1 refresco")
+                    description = f"PENDIENTE: { ' y '.join(desc_parts) }"
+
+                    order_item = OrderItem(
+                        name=matched_name,
+                        quantity=1,
+                        description=description,
+                        item_id=item_id,
+                        is_combo=True,
                     )
-                    result = f"Agregué {quantity} más {matched_name}, total: {existing_item.quantity}"
-                    self._record_tool_call("add_to_order", result)
-                    await self.update_instructions(self._build_instructions())
-                    return f"SUCCESS: Increased quantity of {matched_name} to {existing_item.quantity}"
+                    self.call_state.items.append(order_item)
+                    logger.info(
+                        f"🔄 STATE CHANGE: Se agregó NUEVO combo -> {order_item}"
+                    )
 
-            # If no existing item was found, create a new one
-            order_item = OrderItem(
-                name=matched_name, quantity=quantity, description=special_requests
-            )
-            logger.info(f"[STATE CHANGE] 🔄 Created new OrderItem: {order_item}")
-            self.call_state.items.append(order_item)
-            result = f"Agregué {quantity} {matched_name}"
-            self._record_tool_call("add_to_order", result)
+                result = f"Agregué {cantidad} {matched_name}"
+                response_text = f"ÉXITO: Agregué {cantidad} {matched_name} a la orden. Empecemos con las selecciones del primero."
+
+            else:
+                # Para items simples, SÍ buscamos si ya existe para agrupar.
+                for existing_item in self.call_state.items:
+                    if not existing_item.is_combo and existing_item.item_id == item_id:
+                        existing_item.quantity += cantidad
+                        result = f"Aumenté la cantidad de {matched_name} a {existing_item.quantity}"
+                        logger.info(
+                            f"🔄 STATE CHANGE: Se aumentó la cantidad de {matched_name} a {existing_item.quantity}"
+                        )
+                        response_text = f"ÉXITO: {result}"
+                        break
+                else:
+                    order_item = OrderItem(
+                        name=matched_name,
+                        quantity=cantidad,
+                        description="sin peticiones especiales",
+                        item_id=item_id,
+                        is_combo=False,
+                    )
+                    self.call_state.items.append(order_item)
+                    result = f"Agregué {cantidad} {matched_name}"
+                    logger.info(f"🔄 STATE CHANGE: Se agregó {cantidad} {matched_name}")
+                    response_text = f"ÉXITO: {result}"
+
+            self._record_tool_call("agregar_al_pedido", result)
             await self.update_instructions(self._build_instructions())
-
-            return f"SUCCESS: Added {quantity} {matched_name} ({special_requests}) to order"
+            return response_text
 
     @function_tool()
-    async def modify_order(
-        self, ctx: RunContext, item_description: str, change: str
+    async def seleccionar_componentes(
+        self,
+        ctx: RunContext,
+        item_a_modificar: str,
+        componentes: List[Dict[str, Any]],
     ) -> str:
-        """Modify an existing item in the order."""
+        """
+        Úsalo para AÑADIR o CAMBIAR componentes ESTRUCTURADOS a un artículo configurable.
+        El LLM debe extraer el nombre y la cantidad de cada componente que el usuario menciona.
+        Ejemplo: si el usuario dice 'dos de carne y una de queso', componentes debe ser:
+        [{"nombre": "carne", "cantidad": 2}, {"nombre": "queso", "cantidad": 1}]
+        """
         logger.info(
-            f"[TOOL CALL] 🛠️  modify_order called with: item_description='{item_description}', change='{change}'"
+            f"🛠️ TOOL CALL: seleccionar_componentes(item_a_modificar='{item_a_modificar}', componentes={componentes})"
         )
+
         async with self.call_state._lock:
-            # Find the item to modify
-            target_item = find_best_match(item_description, self.call_state.items)
+            target_item = find_best_match(item_a_modificar, self.call_state.items)
 
             if not target_item:
-                if self.call_state.items:
-                    items_list = ", ".join(
-                        [
-                            f"{item.quantity}x {item.name}"
-                            for item in self.call_state.items
-                        ]
-                    )
-                    logger.warning(
-                        f"[TOOL WARNING] ⚠️ Could not find item to modify with description: '{item_description}'"
-                    )
-                    return f"¿Cuál de estos quieres cambiar? Tienes: {items_list}"
-                else:
-                    logger.warning(
-                        f"[TOOL WARNING] ⚠️ modify_order called with no items in order."
-                    )
-                    return "Todavía no has pedido nada. ¿Qué te pongo?"
+                return (
+                    f"FALLO: No encontré el artículo '{item_a_modificar}' en el pedido."
+                )
 
-            # Apply the modification
-            original_description = target_item.description
-            if "quitar" in change.lower() or "sin" in change.lower():
-                target_item.description = apply_removal_to_description(
-                    target_item.description, change
+            if not target_item.is_combo:
+                return f"FALLO: El artículo '{target_item.name}' no es configurable."
+
+            modification_made = False
+
+            # Listas de componentes disponibles para el fuzzy matching
+            empanada_list = [
+                item
+                for c in self.menu_data["categories"]
+                if c["name"] == "Empanadas individuales"
+                for item in c["items"]
+            ]
+            soda_options = self.menu_data["modifiers"]["soda"]["options"]
+
+            all_component_names = [emp["name"] for emp in empanada_list] + list(
+                soda_options.values()
+            )
+
+            tipos_a_modificar = set()
+            for componente in componentes:
+                nombre_componente = componente.get("nombre", "")
+                match = process.extractOne(
+                    nombre_componente.lower(),
+                    [name.lower() for name in all_component_names],
+                    score_cutoff=70,
+                )
+                if match:
+                    matched_name_lower, _, matched_index = match
+                    # Find the original name with proper casing
+                    matched_name = all_component_names[matched_index]
+                    if matched_name in [emp["name"] for emp in empanada_list]:
+                        tipos_a_modificar.add("empanada")
+                    elif matched_name in soda_options.values():
+                        tipos_a_modificar.add("modifier")
+
+            # Limpieza selectiva: solo borramos los tipos que vamos a reemplazar.
+            if "empanada" in tipos_a_modificar:
+                target_item.combo_components = [
+                    c for c in target_item.combo_components if c.type != "empanada"
+                ]
+                logger.info(
+                    "[seleccionar_componentes] ♻️ Limpiando empanadas existentes para reemplazarlas."
+                )
+            if "modifier" in tipos_a_modificar:
+                target_item.combo_components = [
+                    c for c in target_item.combo_components if c.type != "modifier"
+                ]
+                target_item.modifiers = []
+                logger.info(
+                    "[seleccionar_componentes] ♻️ Limpiando refrescos existentes para reemplazarlos."
+                )
+
+            for componente in componentes:
+                nombre_componente = componente.get("nombre", "")
+                cantidad = componente.get("cantidad", 1)
+
+                # Hacemos fuzzy matching con el nombre limpio que nos dio el LLM
+                match = process.extractOne(
+                    nombre_componente.lower(),
+                    [name.lower() for name in all_component_names],
+                    score_cutoff=70,
+                )
+
+                if not match:
+                    logger.warning(
+                        f"[seleccionar_componentes] ⚠️ No se encontró coincidencia para el componente '{nombre_componente}'. Saltando."
+                    )
+                    continue  # Salta al siguiente componente en la lista
+
+                modification_made = True
+                matched_name_lower, _, matched_index = match
+                # Find the original name with proper casing
+                matched_name = all_component_names[matched_index]
+
+                # Determinar si es empanada o refresco y añadirlo
+                if matched_name in [emp["name"] for emp in empanada_list]:
+                    emp_obj = next(
+                        emp for emp in empanada_list if emp["name"] == matched_name
+                    )
+                    for _ in range(cantidad):
+                        target_item.combo_components.append(
+                            ComboComponent(
+                                name=emp_obj["name"],
+                                item_id=emp_obj["id"],
+                                type="empanada",
+                            )
+                        )
+                    logger.info(
+                        f"[seleccionar_componentes] ✅ Componente de empanada agregado: {cantidad}x {matched_name}"
+                    )
+
+                elif matched_name in soda_options.values():
+                    soda_id = next(
+                        key
+                        for key, value in soda_options.items()
+                        if value == matched_name
+                    )
+                    target_item.modifiers.append(f"soda:{soda_id}")
+                    target_item.combo_components.append(
+                        ComboComponent(
+                            name=matched_name,
+                            modifier_type="soda",
+                            modifier_option=soda_id,
+                            type="modifier",
+                        )
+                    )
+                    logger.info(
+                        f"[seleccionar_componentes] ✅ Componente de refresco agregado: {matched_name}"
+                    )
+
+            if not modification_made:
+                return f"FALLO: Ninguno de los componentes mencionados ('{[c.get('nombre') for c in componentes]}') pudo ser encontrado en el menú."
+
+            # 6. RECONSTRUIR LA DESCRIPCIÓN DEL ESTADO
+            # Esta lógica se ejecuta solo si se realizó una modificación válida.
+            menu_item_data = self.validator.item_lookup[target_item.item_id]
+            required_components = menu_item_data.get("required_components", [])
+
+            empanada_count = sum(
+                1 for c in target_item.combo_components if c.type == "empanada"
+            )
+            soda_count = sum(
+                1 for c in target_item.combo_components if c.type == "modifier"
+            )
+
+            # Comprobamos si ya tenemos todos los componentes necesarios
+            is_complete = all(
+                (req["type"] == "empanada" and empanada_count >= req["quantity"])
+                or (req["type"] == "soda" and soda_count >= req["quantity"])
+                for req in required_components
+            )
+
+            if is_complete:
+                # Si está completo, creamos una descripción bonita con los nombres
+                component_names = sorted([c.name for c in target_item.combo_components])
+                target_item.description = f"con {', '.join(component_names)}"
+                logger.info(
+                    f"[seleccionar_componentes] 🟢 El artículo '{target_item.name}' ahora está completo."
                 )
             else:
-                # Add to existing description
-                if target_item.description == "sin peticiones especiales":
-                    target_item.description = change
-                else:
-                    target_item.description += f", {change}"
+                # Si no está completo, averiguamos qué falta y lo ponemos en la descripción
+                missing_parts = []
+                emp_req = next(
+                    (r for r in required_components if r["type"] == "empanada"), None
+                )
+                soda_req = next(
+                    (r for r in required_components if r["type"] == "soda"), None
+                )
 
-            logger.info(
-                f"[STATE CHANGE] 🔄 Modifying item '{target_item.name}'. Old: '{original_description}', New: '{target_item.description}'"
-            )
-            result = f"Modifiqué {target_item.name}: {target_item.description}"
-            self._record_tool_call("modify_order", result)
-            # Update instructions with new state
-            await self.update_instructions(self._build_instructions())
+                if emp_req and empanada_count < emp_req["quantity"]:
+                    needed = emp_req["quantity"] - empanada_count
+                    missing_parts.append(f"falta elegir {needed} empanada(s)")
 
-            return f"SUCCESS: Modified {target_item.name} to have {target_item.description}"
+                if soda_req and soda_count < soda_req["quantity"]:
+                    missing_parts.append("falta elegir el refresco")
+
+                target_item.description = f"PENDIENTE: {', '.join(missing_parts)}"
+                logger.info(
+                    f"[seleccionar_componentes] 🟡 El artículo '{target_item.name}' sigue pendiente: {target_item.description}"
+                )
+
+            logger.info(f"🔄 STATE CHANGE: Item '{target_item.name}' actualizado.")
+            return f"ÉXITO: Se han seleccionado componentes para tu {target_item.name}."
 
     @function_tool()
-    async def remove_from_order(
-        self, ctx: RunContext, item_description: str, quantity: int = 1
+    async def agregar_nota_a_item(
+        self, ctx: RunContext, item_a_modificar: str, nota: str
     ) -> str:
-        """Remove items from the order."""
+        """
+        Úsalo para añadir una petición simple o una nota de texto a un artículo.
+        Perfecto para 'sin cebolla', 'extra picante', 'bien cocido'.
+        NO uses esta herramienta para añadir artículos del menú.
+        """
         logger.info(
-            f"[TOOL CALL] 🛠️  remove_from_order called with: item_description='{item_description}', quantity={quantity}"
+            f"🛠️ TOOL CALL: agregar_nota_a_item(item_a_modificar='{item_a_modificar}', nota='{nota}')"
+        )
+
+        async with self.call_state._lock:
+            target_item = find_best_match(item_a_modificar, self.call_state.items)
+
+            if not target_item:
+                return f"FALLO: No encontré el artículo '{item_a_modificar}' en el pedido para añadir la nota."
+
+            if target_item.description == "sin peticiones especiales":
+                target_item.description = nota
+            else:
+                target_item.description += f", {nota}"
+
+            logger.info(
+                f"🔄 STATE CHANGE: Nota '{nota}' agregada a '{target_item.name}'. Nueva descripción: '{target_item.description}'"
+            )
+
+            result = f"Nota '{nota}' agregada a {target_item.name}"
+            self._record_tool_call("agregar_nota_a_item", result)
+            await self.update_instructions(self._build_instructions())
+            return f"ÉXITO: Agregué la nota '{nota}' a tu {target_item.name}."
+
+    @function_tool()
+    async def quitar_del_pedido(
+        self, ctx: RunContext, descripcion_item: str, cantidad: int = 1
+    ) -> str:
+        """Quitar items del pedido."""
+        logger.info(
+            f"[TOOL CALL] 🛠️  quitar_del_pedido called with: descripcion_item='{descripcion_item}', cantidad={cantidad}"
         )
         async with self.call_state._lock:
-            target_item = find_best_match(item_description, self.call_state.items)
+            target_item = find_best_match(descripcion_item, self.call_state.items)
 
             if not target_item:
                 logger.warning(
-                    f"[TOOL WARNING] ⚠️ Could not find item to remove with description: '{item_description}'"
+                    f"[TOOL WARNING] ⚠️ Could not find item to remove with description: '{descripcion_item}'"
                 )
-                return "No veo eso en tu pedido. ¿Qué querías quitar exactamente?"
+                return f"No veo {descripcion_item} en tu pedido. ¿Qué querías quitar exactamente?"
 
-            if target_item.quantity <= quantity:
+            if target_item.quantity <= cantidad:
                 # Remove completely
                 logger.info(
                     f"[STATE CHANGE] 🔄 Removing item completely: {target_item.name}"
                 )
                 self.call_state.items.remove(target_item)
                 result = f"Eliminé {target_item.name} de la orden"
-                self._record_tool_call("remove_from_order", result)
+                self._record_tool_call("quitar_del_pedido", result)
 
                 await self.update_instructions(self._build_instructions())
-                return f"SUCCESS: Removed {target_item.name} from order"
+                return f"ÉXITO: Eliminé {target_item.name} del pedido"
             else:
                 # Reduce quantity
                 logger.info(
-                    f"[STATE CHANGE] 🔄 Reducing quantity for {target_item.name} by {quantity}. New quantity: {target_item.quantity - quantity}"
+                    f"[STATE CHANGE] 🔄 Reducing quantity for {target_item.name} by {cantidad}. New quantity: {target_item.quantity - cantidad}"
                 )
-                target_item.quantity -= quantity
+                target_item.quantity -= cantidad
                 result = (
                     f"Reduje cantidad de {target_item.name} a {target_item.quantity}"
                 )
-                self._record_tool_call("remove_from_order", result)
+                self._record_tool_call("quitar_del_pedido", result)
 
                 await self.update_instructions(self._build_instructions())
-                return f"SUCCESS: Reduced {target_item.name} quantity to {target_item.quantity}"
+                return f"ÉXITO: Reduje la cantidad de {target_item.name} a {target_item.quantity}"
 
     @function_tool()
-    async def update_customer_info(
-        self, ctx: RunContext, name: Optional[str] = None, phone: Optional[str] = None
+    async def actualizar_info_cliente(
+        self,
+        ctx: RunContext,
+        nombre: Optional[str] = None,
+        telefono: Optional[str] = None,
     ) -> str:
-        """Save customer contact information that the customer has provided. ONLY call this with actual data from the customer, NEVER call this to ask questions."""
+        """Guardar información de contacto del cliente que el cliente ha proporcionado. SOLO llamar esto con datos reales del cliente, NUNCA llamar esto para hacer preguntas."""
         logger.info(
-            f"[TOOL CALL] 🛠️  update_customer_info called with: name='{name}', phone='{phone}'"
+            f"[TOOL CALL] 🛠️  actualizar_info_cliente called with: nombre='{nombre}', telefono='{telefono}'"
         )
         async with self.call_state._lock:
-            if name:
-                self.call_state.user_name = name
-            if phone:
-                self.call_state.user_phone = phone
+            if nombre:
+                self.call_state.user_name = nombre
+            if telefono:
+                self.call_state.user_phone = telefono
 
                 logger.info(
-                    f"[STATE CHANGE] 🔄 Updating customer information: {name} {phone}"
+                    f"[STATE CHANGE] 🔄 Updating customer information: {nombre} {telefono}"
                 )
 
             info_parts = []
-            if name:
-                info_parts.append(f"nombre como {name}")
-            if phone:
-                info_parts.append(f"número de teléfono como {phone}")
+            if nombre:
+                info_parts.append(f"nombre como {nombre}")
+            if telefono:
+                info_parts.append(f"número de teléfono como {telefono}")
 
             result = f"Guardé información del cliente: {' y '.join(info_parts)}"
-            self._record_tool_call("update_customer_info", result)
+            self._record_tool_call("actualizar_info_cliente", result)
             await self.update_instructions(self._build_instructions())
 
-            return f"SUCCESS: Updated customer {' and '.join(info_parts)}"
+            return (
+                f"ÉXITO: Actualicé la información del cliente {' y '.join(info_parts)}"
+            )
 
     @function_tool()
-    async def repeat_order(self, ctx: RunContext, dummy: Optional[str] = None) -> str:
-        """Repeat the current order back to the customer."""
-        logger.info(f"[TOOL CALL] 🛠️  repeat_order called")
+    async def confirmar_pedido(
+        self, ctx: RunContext, dummy: Optional[str] = None
+    ) -> str:
+        """Confirmar y validar el pedido final."""
+        logger.info(f"[TOOL CALL] 🛠️  confirmar_pedido called")
+
+        # Chequeo 1: Orden vacía
         if not self.call_state.items:
-            logger.info("[TOOL INFO] ⚠️  repeat_order: No items in order yet.")
-            result = "No hay items en la orden"
-            self._record_tool_call("repeat_order", result)
-            return "Aún no tienes artículos en tu orden. ¿Te gustaría agregar algo de nuestro menú?"
+            logger.warning("🚦 PRE-FLIGHT CHECK FAILED: Orden vacía.")
+            return "Aún no tienes artículos en tu orden."
 
-        order_summary = "Aquí está tu orden actual: "
-        items_list = []
-        for i, item in enumerate(self.call_state.items, 1):
-            item_desc = f"{item.quantity} {item.name}"
-            if item.description != "sin peticiones especiales":
-                item_desc += f" con {item.description}"
-            items_list.append(item_desc)
-            order_summary += item_desc
-            if i < len(self.call_state.items):
-                order_summary += ", "
-
-        result = f"Repetí orden: {', '.join(items_list)}"
-        self._record_tool_call("repeat_order", result)
-        return order_summary + ". ¿Te gustaría agregar algo más o confirmar esta orden?"
-
-    @function_tool()
-    async def confirm_order(self, ctx: RunContext, dummy: Optional[str] = None) -> str:
-        """Confirm and validate the final order."""
-        logger.info(f"[TOOL CALL] 🛠️  confirm_order called")
-        # Check for empty order
-        if not self.call_state.items:
-            logger.warning("[CONFIRMATION] ⚠️ Attempted to confirm an empty order.")
-            return "Aún no tienes artículos en tu orden. ¿Qué te gustaría ordenar hoy?"
-
-        # Check for missing customer info
+        # Chequeo 2: Falta info del cliente
         missing_info = []
         if not self.call_state.user_name:
             missing_info.append("nombre")
@@ -733,9 +1169,11 @@ REGLAS IMPORTANTES:
             missing_info.append("número de teléfono")
 
         if missing_info:
-            logger.warning(f"[CONFIRMATION] ⚠️ Missing customer info: {missing_info}")
+            logger.warning(
+                f"🚦 PRE-FLIGHT CHECK FAILED: Falta info de cliente: {missing_info}"
+            )
             result = f"Confirmación fallida: falta {', '.join(missing_info)}"
-            self._record_tool_call("confirm_order", result)
+            self._record_tool_call("confirmar_pedido", result)
             # NO sugerir que use herramientas - solo preguntar al usuario
             if len(missing_info) == 1:
                 return (
@@ -744,26 +1182,49 @@ REGLAS IMPORTANTES:
             else:
                 return f"Para confirmar tu orden, ¿me puedes decir tu {missing_info[0]} y tu {missing_info[1]}?"
 
-        # Validate with Groq
+        # Chequeo 3: Chequeo de combos incompletos
+        for item in self.call_state.items:
+            if "PENDIENTE" in item.description:
+                pending_details = item.description.replace("PENDIENTE: ", "")
+                logger.warning(
+                    f"🚦 PRE-FLIGHT CHECK FAILED: Combo incompleto -> {item.name} ({pending_details})"
+                )
+                return f"¡Casi listos! Para el {item.name}, todavía me falta que me digas cómo {pending_details}."
+
+        logger.info("✅ PRE-FLIGHT CHECKS PASSED: Info de cliente y combos completos.")
+
+        # Chequeo 4: Validación con LLM
         try:
             validation_result = await self.validator.validate_order(self.call_state)
             logger.info(f"[CONFIRMATION] 📝 Validation result: {validation_result}")
 
             if validation_result["valid"]:
                 validated_order = validation_result["validated_order"]
-                total = validated_order.get("total", 0)
+                total = validated_order["summary"]["total"]
 
                 logger.info(
-                    f"[CONFIRMATION] 🥳🥳🥳 Successfully validated order: {validated_order}"
+                    f"[CONFIRMATION] 🥳🥳🥳 Successfully validated and logged order: {validated_order}"
                 )
 
                 # Log the confirmed order to a JSON file for testing
                 await self._log_confirmed_order(validated_order)
 
                 result = f"Orden confirmada exitosamente - total: ${total:.2f}"
-                self._record_tool_call("confirm_order", result)
+                self._record_tool_call("confirmar_pedido", result)
 
-                # Send order to restaurant
+                # Envío al backend de Wansoft
+                try:
+                    async with httpx.AsyncClient() as client:
+                        logger.info(
+                            f"🚀 Enviando orden {validated_order['order_id']} al backend de Wansoft..."
+                        )
+                        response = await client.post(
+                            WANSOFT_BACKEND_URL, json=validated_order, timeout=30.0
+                        )
+                        response.raise_for_status()
+                except Exception as e:
+                    logger.error(f"🚨 Error al enviar orden al backend de Wansoft: {e}")
+                    return f"Tu orden fue confirmada pero no se pudo enviar al punto de venta, no fue tu culpa no te preocupes, lo arreglaremos."
 
                 return f"¡Perfecto! Tu orden ha sido confirmada. El total es de ${total:.2f}. ¡Gracias, {self.call_state.user_name}!"
             else:
@@ -775,7 +1236,7 @@ REGLAS IMPORTANTES:
 
         except Exception as e:
             logger.error(f"[CONFIRMATION ERROR] 💀💀💀 Order confirmation failed: {e}")
-            return "Déjame ver... parece que hay un problema con el sistema. ¿Te repito tu orden?"
+            return f"Déjame ver... parece que hay un problema con el sistema {e}. ¿Te repito tu orden?"
 
     async def _log_confirmed_order(self, validated_order: Dict[str, Any]) -> None:
         """
@@ -817,42 +1278,8 @@ REGLAS IMPORTANTES:
 
             logger.info(f"[ORDER LOG] 📝 Confirmed order saved to: {filepath}")
 
-            # Send to local AHK via HTTP if configured
-            await self._send_order_to_local_ahk(validated_order)
-
         except Exception as e:
             logger.error(f"[ORDER LOG ERROR] 💀 Failed to log order: {e}")
-
-    async def _send_order_to_local_ahk(self, validated_order: Dict[str, Any]) -> None:
-        """
-        Add the confirmed order to the pending queue file for AHK to fetch.
-        """
-        try:
-            # Create pending_orders directory if it doesn't exist
-            pending_dir = Path(__file__).parent / "pending_orders"
-            pending_dir.mkdir(exist_ok=True)
-
-            # Prepare order in backend format that AHK expects
-            ahk_order = {
-                "timestamp": datetime.now().isoformat(),
-                "order": validated_order,
-            }
-
-            # Save to individual file with timestamp
-            timestamp = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
-            filename = f"pending_order_{timestamp}.json"
-            filepath = pending_dir / filename
-
-            # Write order to file
-            with open(filepath, "w", encoding="utf-8") as f:
-                json.dump(ahk_order, f, indent=2, ensure_ascii=False)
-
-            logger.info(f"[AHK INTEGRATION] 📤 Order saved to pending file: {filepath}")
-
-        except Exception as e:
-            logger.error(
-                f"[AHK INTEGRATION ERROR] 💀 Failed to save pending order: {e}"
-            )
 
     def log_conversation_turn(
         self, speaker: str, message: str, timestamp: Optional[datetime] = None
@@ -873,7 +1300,6 @@ REGLAS IMPORTANTES:
         }
 
         self.call_state.conversation_log.append(turn)
-        logger.info(f"[CONVERSATION] {speaker.upper()}: {message}")
 
     async def save_conversation_log(self, session_id: str):
         """Save the full conversation to a file when the call ends."""
@@ -964,124 +1390,6 @@ def run_http_server():
         logger.info("GET / endpoint was hit")
         return {"status": "ok", "message": "Voice agent is running"}
 
-    @app.get("/orders/pending")
-    async def get_pending_orders():
-        """Get all pending orders from files and delete them."""
-        try:
-            pending_dir = Path(__file__).parent / "pending_orders"
-
-            if not pending_dir.exists():
-                logger.info("[API] 📭 No pending orders directory")
-                return {"orders": [], "count": 0}
-
-            # Get all pending order files
-            pending_files = list(pending_dir.glob("pending_order_*.json"))
-
-            if not pending_files:
-                logger.info("[API] 📭 No pending order files")
-                return {"orders": [], "count": 0}
-
-            # Read all orders
-            orders = []
-            for file_path in pending_files:
-                try:
-                    with open(file_path, "r", encoding="utf-8") as f:
-                        order_data = json.load(f)
-                        orders.append(order_data)
-
-                    # Delete the file after reading
-                    file_path.unlink()
-                    logger.info(f"[API] 📦 Processed and deleted: {file_path.name}")
-
-                except Exception as e:
-                    logger.error(f"[API] ❌ Error processing {file_path}: {e}")
-
-            logger.info(f"[API] 📦 Returning {len(orders)} pending orders")
-            return {"orders": orders, "count": len(orders)}
-
-        except Exception as e:
-            logger.error(f"[API] ❌ Error fetching pending orders: {e}")
-            return {"orders": [], "count": 0}
-
-    @app.get("/orders/peek")
-    async def peek_pending_orders():
-        """Peek at pending orders without removing them."""
-        try:
-            pending_dir = Path(__file__).parent / "pending_orders"
-
-            if not pending_dir.exists():
-                return {"orders": [], "count": 0}
-
-            # Get all pending order files
-            pending_files = list(pending_dir.glob("pending_order_*.json"))
-
-            # Read all orders without deleting
-            orders = []
-            for file_path in pending_files:
-                try:
-                    with open(file_path, "r", encoding="utf-8") as f:
-                        order_data = json.load(f)
-                        orders.append(order_data)
-                except Exception as e:
-                    logger.error(f"[API] ❌ Error reading {file_path}: {e}")
-
-            return {"orders": orders, "count": len(orders)}
-
-        except Exception as e:
-            logger.error(f"[API] ❌ Error peeking pending orders: {e}")
-            return {"orders": [], "count": 0}
-
-    @app.get("/orders/test")
-    async def create_test_order():
-        """Create a test order for testing the flow."""
-        try:
-            # Create pending_orders directory if it doesn't exist
-            pending_dir = Path(__file__).parent / "pending_orders"
-            pending_dir.mkdir(exist_ok=True)
-
-            # Create a test order
-            test_order = {
-                "timestamp": datetime.now().isoformat(),
-                "order": {
-                    "customer_name": "Test Customer",
-                    "customer_phone": "5551234567",
-                    "items": [
-                        {
-                            "item_id": "hamburguesa",
-                            "quantity": 1,
-                            "modifiers": [],
-                            "price": 60,
-                        },
-                        {
-                            "item_id": "bebida",
-                            "quantity": 2,
-                            "modifiers": [],
-                            "price": 40,
-                        },
-                    ],
-                    "total": 100.0,
-                },
-            }
-
-            # Save to file with timestamp
-            timestamp = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
-            filename = f"pending_order_{timestamp}.json"
-            filepath = pending_dir / filename
-
-            with open(filepath, "w", encoding="utf-8") as f:
-                json.dump(test_order, f, indent=2, ensure_ascii=False)
-
-            logger.info(f"[API] 🧪 Test order created: {filepath}")
-            return {
-                "message": "Test order created",
-                "filename": filename,
-                "order": test_order,
-            }
-
-        except Exception as e:
-            logger.error(f"[API] ❌ Error creating test order: {e}")
-            return {"error": str(e)}
-
     uvicorn.run(app, host="0.0.0.0", port=8080, log_level="info")
 
 
@@ -1094,13 +1402,6 @@ async def entrypoint(ctx: JobContext):
     """Main entrypoint for the LiveKit voice assistant."""
     call_id = ctx.room.name.split("-")[-1]  # Extract short ID for logging
     logger.info(f"📞 NEW SESSION [{call_id}]")
-
-    # Connect to the room
-    await ctx.connect(auto_subscribe=AutoSubscribe.AUDIO_ONLY)
-
-    # Wait for the first participant to connect
-    participant = await ctx.wait_for_participant()
-    logger.info(f"starting voice assistant for participant {participant.identity}")
 
     # Load menu data
     menu_path = Path(__file__).parent / "menu_data.json"
@@ -1154,10 +1455,8 @@ async def entrypoint(ctx: JobContext):
     #         ),
     #     )
     # ============================================================================
-    # OPTION 2: STT-LLM-TTS Pipeline (Deepgram + Groq + Rime)
+    # OPTION 2: STT-LLM-TTS Pipeline
     # ============================================================================
-    # else:
-    logger.info("Using STT-LLM-TTS Pipeline (Deepgram + Groq + Rime)")
 
     # Create STT-LLM-TTS pipeline components
     stt = deepgram.STT(
@@ -1171,33 +1470,39 @@ async def entrypoint(ctx: JobContext):
 
     # Groq LLM (Using function calling compatible model)
     llm = groq.LLM(
-        model="llama-3.3-70b-versatile",  # This model has reliable function calling
+        model="llama-3.3-70b-versatile",
         temperature=0.0,
-        parallel_tool_calls=False,
+        parallel_tool_calls=True,
     )
+
+    # llm = openai.LLM(
+    #     model="gpt-4o-mini",
+    #     temperature=0.0,
+    #     parallel_tool_calls=True,
+    # )
 
     # Rime TTS (commented out)
-    tts = rime.TTS(
-        model="mistv2",
-        speaker="isa",
-        speed_alpha=0.87,
-        # reduce_latency=True,
-        lang="spa",
-        temperature=1.0,
-    )
+    # tts = rime.TTS(
+    #     model="mistv2",
+    #     speaker="isa",
+    #     speed_alpha=0.87,
+    #     # reduce_latency=True,
+    #     lang="spa",
+    #     temperature=1.0,
+    # )
 
     # ElevenLabs TTS
-    # tts = elevenlabs.TTS(
-    #     voice_id="wL6Hwp3E71wGlj2GZKGK",
-    #     model="eleven_multilingual_v2",
-    #     voice_settings=VoiceSettings(
-    #         stability=0.5,
-    #         similarity_boost=0.75,
-    #         speed=1.0,
-    #         style=0.0,
-    #         use_speaker_boost=True,
-    #     )
-    # )
+    tts = elevenlabs.TTS(
+        voice_id="tTQzD8U9VSnJgfwC6HbY",
+        model="eleven_flash_v2_5",
+        # voice_settings=VoiceSettings(
+        #     stability=0.5,
+        #     similarity_boost=0.75,
+        #     speed=1.0,
+        #     style=0.0,
+        #     use_speaker_boost=True,
+        # )
+    )
 
     # VAD configuration
     tuned_vad = silero.VAD.load(
@@ -1208,7 +1513,7 @@ async def entrypoint(ctx: JobContext):
 
     # Create agent session with STT-LLM-TTS pipeline
     session = AgentSession(
-        turn_detection="stt",
+        turn_detection="vad",
         vad=tuned_vad,
         stt=stt,
         llm=llm,
@@ -1219,33 +1524,29 @@ async def entrypoint(ctx: JobContext):
         max_endpointing_delay=3.0,
     )
 
-    # Add background audio for realistic sound
-    background_audio = BackgroundAudioPlayer(
-        ambient_sound=AudioConfig(BuiltinAudioClip.OFFICE_AMBIENCE, volume=1.0),
-    )
-
-    await background_audio.start(room=ctx.room, agent_session=session)
-
     # ============================================================================
 
-    # Add event listeners using correct LiveKit event names
-    def on_user_input_transcribed(event):
-        """Called when user speech is transcribed."""
-        # Only log final transcriptions, not interim results
-        is_final = getattr(event, "is_final", True)  # Default to True if not specified
-        if is_final:
-            transcript = getattr(event, "transcript", str(event))
-            logger.info(f"🎤 User said: {transcript}")
-            restaurant_agent.log_conversation_turn("user", transcript)
+    # Add event listener for conversation tracking
+    def on_conversation_item_added(event):
+        """Called when a conversation item is added to the chat history."""
+        try:
+            # Get the role (user or assistant)
+            role = event.item.role
 
-    def on_speech_created(event):
-        """Called when agent speech is created."""
-        # For speech created events, we need to get the text from the speech handle
-        speech_handle = getattr(event, "speech_handle", None)
-        if speech_handle and hasattr(speech_handle, "text"):
-            text = speech_handle.text
-            logger.info(f"🤖 Assistant said: {text}")
-            restaurant_agent.log_conversation_turn("assistant", text)
+            # Get the text content
+            text_content = event.item.text_content
+
+            # Log based on role
+            if role == "user":
+                logger.info(f"🎤 User said: {text_content}")
+                restaurant_agent.log_conversation_turn("user", text_content)
+            elif role == "assistant":
+                logger.info(f"🤖 Assistant said: {text_content}")
+                logger.info(restaurant_agent.call_state.get_summary())
+                restaurant_agent.log_conversation_turn("assistant", text_content)
+
+        except Exception as e:
+            logger.debug(f"Error processing conversation item: {e}")
 
     def on_session_close(event):
         """Called when the session closes."""
@@ -1254,9 +1555,8 @@ async def entrypoint(ctx: JobContext):
         asyncio.create_task(restaurant_agent.save_conversation_log(call_id))
         logger.info(f"Call {call_id} ended - conversation saved")
 
-    # Use the correct LiveKit event names
-    session.on("user_input_transcribed", on_user_input_transcribed)
-    session.on("speech_created", on_speech_created)
+    # Use the conversation_item_added event for cleaner tracking
+    session.on("conversation_item_added", on_conversation_item_added)
     session.on("close", on_session_close)
 
     # Start the session with the agent
@@ -1268,14 +1568,32 @@ async def entrypoint(ctx: JobContext):
         ),
     )
 
+    # Add background audio for realistic sound
+    background_audio = BackgroundAudioPlayer(
+        ambient_sound=AudioConfig(BuiltinAudioClip.OFFICE_AMBIENCE, volume=1.0),
+        thinking_sound=[
+            AudioConfig(BuiltinAudioClip.KEYBOARD_TYPING, volume=0.5),
+            # AudioConfig(BuiltinAudioClip.KEYBOARD_TYPING2, volume=0.7),
+        ],
+        stream_timeout_ms=2000,  # Increase timeout to 500ms to reduce startup warnings
+    )
+    await background_audio.start(room=ctx.room, agent_session=session)
+
+    # Wait for the first participant to connect
+    participant = await ctx.wait_for_participant()
+    logger.info(f"starting voice assistant for participant {participant.identity}")
+
     # Generate initial greeting
     restaurant_name = menu_data["restaurant_name"]
-    greeting_instruction = f"""    
-    Eres Ana, un asistente de voz en una conversación rápida para el restaurante "{restaurant_name}".
-    IMPORTANTE: Debes hablar y responder en español en todo momento.
-
-    Dale una muy breve bienvenida al cliente. Solo dile qué restaurante es y dile que estás para servirle. Nada más.
-    """
+    greeting_instruction = f"""
+################################################################################
+# SALUDO INICIAL
+################################################################################
+Eres Ana, cajera de {restaurant_name}.
+Da una bienvenida MUY BREVE y natural.
+Ejemplo: "{restaurant_name}, te atiende Ana, ¿en qué te puedo ayudar?"
+NO des información adicional, solo saluda.
+"""
 
     await session.generate_reply(instructions=greeting_instruction)
     logger.info("Voice assistant started and greeting delivered")
@@ -1293,7 +1611,7 @@ if __name__ == "__main__":
         "OPENAI_API_KEY": os.getenv("OPENAI_API_KEY", "❌ NOT SET"),
         "GROQ_API_KEY": os.getenv("GROQ_API_KEY", "❌ NOT SET"),
         "DEEPGRAM_API_KEY": os.getenv("DEEPGRAM_API_KEY", "❌ NOT SET"),
-        "RIME_API_KEY": os.getenv("RIME_API_KEY", "❌ NOT SET"),
+        # "RIME_API_KEY": os.getenv("RIME_API_KEY", "❌ NOT SET"),
         "ELEVEN_API_KEY": os.getenv("ELEVEN_API_KEY", "❌ NOT SET"),
         "GOOGLE_API_KEY": os.getenv("GOOGLE_API_KEY", "❌ NOT SET"),
     }

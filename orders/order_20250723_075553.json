@@ -1,0 +1,68 @@
+{
+  "timestamp": "2025-07-23T07:55:53.844400",
+  "restaurant": "Todo Empanadas",
+  "order": {
+    "order_id": "CALL_ORDERTAKER-20250723075553",
+    "timestamp": "2025-07-23T07:55:53.839835",
+    "customer": {
+      "name": "Alejandro",
+      "phone": "8342870544"
+    },
+    "items": [
+      {
+        "item_id": "chistorra_con_queso",
+        "quantity": 3,
+        "price": 162
+      },
+      {
+        "item_id": "atun_con_queso",
+        "quantity": 3,
+        "price": 162
+      },
+      {
+        "item_id": "empapizza",
+        "quantity": 1,
+        "price": 54
+      },
+      {
+        "item_id": "carne_picante",
+        "quantity": 5,
+        "price": 270
+      }
+    ],
+    "summary": {
+      "subtotal": 648.0,
+      "total": 648.0,
+      "items_count": 12
+    },
+    "status": "pending",
+    "order_type": "pickup",
+    "notes": ""
+  },
+  "call_state": {
+    "user_name": "Alejandro",
+    "user_phone": "8342870544",
+    "raw_items": [
+      {
+        "name": "Chistorra con Queso",
+        "quantity": 3,
+        "description": "sin peticiones especiales"
+      },
+      {
+        "name": "AtÃºn con Queso",
+        "quantity": 3,
+        "description": "sin peticiones especiales"
+      },
+      {
+        "name": "Empapizza",
+        "quantity": 1,
+        "description": "sin peticiones especiales"
+      },
+      {
+        "name": "Carne Picante",
+        "quantity": 5,
+        "description": "sin peticiones especiales"
+      }
+    ]
+  }
+}

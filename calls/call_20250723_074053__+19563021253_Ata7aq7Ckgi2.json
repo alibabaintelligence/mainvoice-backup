@@ -1,0 +1,165 @@
+{
+  "session_id": "_+19563021253_Ata7aq7Ckgi2",
+  "restaurant": "Todo Empanadas",
+  "call_start_time": "2025-07-23T07:37:08.497804",
+  "call_end_time": "2025-07-23T07:40:53.716642",
+  "call_duration_seconds": 225.218838,
+  "customer_info": {
+    "name": "Alejandro",
+    "phone": "1 2 3"
+  },
+  "final_order": {
+    "items_count": 2,
+    "items": [
+      {
+        "name": "Carne Tradicional",
+        "quantity": 3,
+        "description": "sin peticiones especiales"
+      },
+      {
+        "name": "AtÃºn con Queso",
+        "quantity": 2,
+        "description": "sin peticiones especiales"
+      }
+    ]
+  },
+  "conversation": [
+    {
+      "timestamp": "2025-07-23T07:37:16.195285",
+      "speaker": "assistant",
+      "message": "Todo Empanadas, te atiende Ana, ¿en qué te puedo ayudar?",
+      "elapsed_time": 7.697481
+    },
+    {
+      "timestamp": "2025-07-23T07:37:21.517872",
+      "speaker": "user",
+      "message": "Hola, oye,",
+      "elapsed_time": 13.020068
+    },
+    {
+      "timestamp": "2025-07-23T07:37:21.587296",
+      "speaker": "user",
+      "message": "buen día.",
+      "elapsed_time": 13.089492
+    },
+    {
+      "timestamp": "2025-07-23T07:37:25.058401",
+      "speaker": "assistant",
+      "message": "¡Buen día! ¿Qué te gustaría ordenar hoy?",
+      "elapsed_time": 16.560597
+    },
+    {
+      "timestamp": "2025-07-23T07:37:32.199280",
+      "speaker": "user",
+      "message": "No sé",
+      "elapsed_time": 23.701476
+    },
+    {
+      "timestamp": "2025-07-23T07:37:33.143315",
+      "speaker": "user",
+      "message": "me recomienda.",
+      "elapsed_time": 24.645511
+    },
+    {
+      "timestamp": "2025-07-23T07:37:44.059863",
+      "speaker": "assistant",
+      "message": "Claro, tenemos empanadas de carne, atún, y queso, entre otras. También hay combos que incluyen papas y refresco. ¿Te gustaría probar algo de eso?",
+      "elapsed_time": 35.562059
+    },
+    {
+      "timestamp": "2025-07-23T07:38:02.229994",
+      "speaker": "user",
+      "message": "A ver, te encargo",
+      "elapsed_time": 53.73219
+    },
+    {
+      "timestamp": "2025-07-23T07:38:02.319654",
+      "speaker": "user",
+      "message": "3",
+      "elapsed_time": 53.82185
+    },
+    {
+      "timestamp": "2025-07-23T07:38:04.095706",
+      "speaker": "user",
+      "message": "empanadas de carne.",
+      "elapsed_time": 55.597902
+    },
+    {
+      "timestamp": "2025-07-23T07:38:06.070085",
+      "speaker": "user",
+      "message": "Y 2 de atún.",
+      "elapsed_time": 57.572281
+    },
+    {
+      "timestamp": "2025-07-23T07:38:14.189700",
+      "speaker": "assistant",
+      "message": "Perfecto, ya tengo 3 empanadas de carne y 2 de atún. ¿Algo más que te gustaría agregar?",
+      "elapsed_time": 65.691896
+    },
+    {
+      "timestamp": "2025-07-23T07:38:20.561437",
+      "speaker": "user",
+      "message": "No, nada más.",
+      "elapsed_time": 72.063633
+    },
+    {
+      "timestamp": "2025-07-23T07:38:26.310516",
+      "speaker": "assistant",
+      "message": "¡Excelente! Solo necesito tu nombre y número de teléfono para confirmar el pedido.",
+      "elapsed_time": 77.812712
+    },
+    {
+      "timestamp": "2025-07-23T07:38:41.212281",
+      "speaker": "user",
+      "message": "Alejandro 1 2 3",
+      "elapsed_time": 92.714477
+    },
+    {
+      "timestamp": "2025-07-23T07:38:49.100178",
+      "speaker": "assistant",
+      "message": "Gracias, Alejandro. Ahora voy a confirmar tu pedido. Un momento, por favor.",
+      "elapsed_time": 100.602374
+    },
+    {
+      "timestamp": "2025-07-23T07:39:03.470461",
+      "speaker": "assistant",
+      "message": "Parece que hubo un problema al confirmar el pedido. Déjame revisar. Solo tengo 3 empanadas de carne y 2 de atún, ¿es correcto?",
+      "elapsed_time": 114.972657
+    },
+    {
+      "timestamp": "2025-07-23T07:40:21.911451",
+      "speaker": "user",
+      "message": "¿Bueno?",
+      "elapsed_time": 193.413647
+    },
+    {
+      "timestamp": "2025-07-23T07:40:29.918665",
+      "speaker": "assistant",
+      "message": "Sí, aquí estoy. Solo confirmando que tu pedido es de 3 empanadas de carne y 2 de atún, ¿es correcto?",
+      "elapsed_time": 201.420861
+    },
+    {
+      "timestamp": "2025-07-23T07:40:35.591167",
+      "speaker": "user",
+      "message": "Sí.",
+      "elapsed_time": 207.093363
+    },
+    {
+      "timestamp": "2025-07-23T07:40:45.265574",
+      "speaker": "assistant",
+      "message": "Parece que el sistema sigue teniendo problemas. Voy a intentar confirmar de nuevo. Un momento, por favor.",
+      "elapsed_time": 216.76777
+    },
+    {
+      "timestamp": "2025-07-23T07:40:53.670988",
+      "speaker": "assistant",
+      "message": "Parece que el sistema sigue teniendo problemas. Voy a intentar confirmar tu pedido de nuevo. Un momento, por favor.",
+      "elapsed_time": 225.173184
+    }
+  ],
+  "statistics": {
+    "total_turns": 22,
+    "user_turns": 12,
+    "assistant_turns": 10
+  }
+}

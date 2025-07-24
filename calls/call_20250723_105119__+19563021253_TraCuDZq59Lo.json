@@ -1,0 +1,441 @@
+{
+  "session_id": "_+19563021253_TraCuDZq59Lo",
+  "restaurant": "Todo Empanadas",
+  "call_start_time": "2025-07-23T10:50:09.943173",
+  "call_end_time": "2025-07-23T10:51:19.155060",
+  "call_duration_seconds": 69.211887,
+  "customer_info": {
+    "name": null,
+    "phone": null
+  },
+  "final_order": {
+    "items_count": 62,
+    "items": [
+      {
+        "name": "Carne Picante",
+        "quantity": 1,
+        "description": "sin peticiones especiales"
+      },
+      {
+        "name": "Combo Con Todo (2 empanadas + papas + refresco)",
+        "quantity": 1,
+        "description": "PENDIENTE: elegir 2 empanadas y elegir 1 refresco"
+      },
+      {
+        "name": "Combo Con Todo (2 empanadas + papas + refresco)",
+        "quantity": 1,
+        "description": "PENDIENTE: elegir 2 empanadas y elegir 1 refresco"
+      },
+      {
+        "name": "Combo Con Todo (2 empanadas + papas + refresco)",
+        "quantity": 1,
+        "description": "PENDIENTE: elegir 2 empanadas y elegir 1 refresco"
+      },
+      {
+        "name": "Combo Con Todo (2 empanadas + papas + refresco)",
+        "quantity": 1,
+        "description": "PENDIENTE: elegir 2 empanadas y elegir 1 refresco"
+      },
+      {
+        "name": "Combo Con Todo (2 empanadas + papas + refresco)",
+        "quantity": 1,
+        "description": "PENDIENTE: elegir 2 empanadas y elegir 1 refresco"
+      },
+      {
+        "name": "Combo Con Todo (2 empanadas + papas + refresco)",
+        "quantity": 1,
+        "description": "PENDIENTE: elegir 2 empanadas y elegir 1 refresco"
+      },
+      {
+        "name": "Combo Con Todo (2 empanadas + papas + refresco)",
+        "quantity": 1,
+        "description": "PENDIENTE: elegir 2 empanadas y elegir 1 refresco"
+      },
+      {
+        "name": "Combo Con Todo (2 empanadas + papas + refresco)",
+        "quantity": 1,
+        "description": "PENDIENTE: elegir 2 empanadas y elegir 1 refresco"
+      },
+      {
+        "name": "Combo Con Todo (2 empanadas + papas + refresco)",
+        "quantity": 1,
+        "description": "PENDIENTE: elegir 2 empanadas y elegir 1 refresco"
+      },
+      {
+        "name": "Combo Con Todo (2 empanadas + papas + refresco)",
+        "quantity": 1,
+        "description": "PENDIENTE: elegir 2 empanadas y elegir 1 refresco"
+      },
+      {
+        "name": "Combo Con Todo (2 empanadas + papas + refresco)",
+        "quantity": 1,
+        "description": "PENDIENTE: elegir 2 empanadas y elegir 1 refresco"
+      },
+      {
+        "name": "Combo Con Todo (2 empanadas + papas + refresco)",
+        "quantity": 1,
+        "description": "PENDIENTE: elegir 2 empanadas y elegir 1 refresco"
+      },
+      {
+        "name": "Combo Con Todo (2 empanadas + papas + refresco)",
+        "quantity": 1,
+        "description": "PENDIENTE: elegir 2 empanadas y elegir 1 refresco"
+      },
+      {
+        "name": "Combo Con Todo (2 empanadas + papas + refresco)",
+        "quantity": 1,
+        "description": "PENDIENTE: elegir 2 empanadas y elegir 1 refresco"
+      },
+      {
+        "name": "Combo Con Todo (2 empanadas + papas + refresco)",
+        "quantity": 1,
+        "description": "PENDIENTE: elegir 2 empanadas y elegir 1 refresco"
+      },
+      {
+        "name": "Combo Con Todo (2 empanadas + papas + refresco)",
+        "quantity": 1,
+        "description": "PENDIENTE: elegir 2 empanadas y elegir 1 refresco"
+      },
+      {
+        "name": "Combo Con Todo (2 empanadas + papas + refresco)",
+        "quantity": 1,
+        "description": "PENDIENTE: elegir 2 empanadas y elegir 1 refresco"
+      },
+      {
+        "name": "Combo Con Todo (2 empanadas + papas + refresco)",
+        "quantity": 1,
+        "description": "PENDIENTE: elegir 2 empanadas y elegir 1 refresco"
+      },
+      {
+        "name": "Combo Con Todo (2 empanadas + papas + refresco)",
+        "quantity": 1,
+        "description": "PENDIENTE: elegir 2 empanadas y elegir 1 refresco"
+      },
+      {
+        "name": "Combo Con Todo (2 empanadas + papas + refresco)",
+        "quantity": 1,
+        "description": "PENDIENTE: elegir 2 empanadas y elegir 1 refresco"
+      },
+      {
+        "name": "Combo Con Todo (2 empanadas + papas + refresco)",
+        "quantity": 1,
+        "description": "PENDIENTE: elegir 2 empanadas y elegir 1 refresco"
+      },
+      {
+        "name": "Combo Con Todo (2 empanadas + papas + refresco)",
+        "quantity": 1,
+        "description": "PENDIENTE: elegir 2 empanadas y elegir 1 refresco"
+      },
+      {
+        "name": "Combo Con Todo (2 empanadas + papas + refresco)",
+        "quantity": 1,
+        "description": "PENDIENTE: elegir 2 empanadas y elegir 1 refresco"
+      },
+      {
+        "name": "Combo Con Todo (2 empanadas + papas + refresco)",
+        "quantity": 1,
+        "description": "PENDIENTE: elegir 2 empanadas y elegir 1 refresco"
+      },
+      {
+        "name": "Combo Con Todo (2 empanadas + papas + refresco)",
+        "quantity": 1,
+        "description": "PENDIENTE: elegir 2 empanadas y elegir 1 refresco"
+      },
+      {
+        "name": "Combo Con Todo (2 empanadas + papas + refresco)",
+        "quantity": 1,
+        "description": "PENDIENTE: elegir 2 empanadas y elegir 1 refresco"
+      },
+      {
+        "name": "Combo Con Todo (2 empanadas + papas + refresco)",
+        "quantity": 1,
+        "description": "PENDIENTE: elegir 2 empanadas y elegir 1 refresco"
+      },
+      {
+        "name": "Combo Con Todo (2 empanadas + papas + refresco)",
+        "quantity": 1,
+        "description": "PENDIENTE: elegir 2 empanadas y elegir 1 refresco"
+      },
+      {
+        "name": "Combo Con Todo (2 empanadas + papas + refresco)",
+        "quantity": 1,
+        "description": "PENDIENTE: elegir 2 empanadas y elegir 1 refresco"
+      },
+      {
+        "name": "Combo Con Todo (2 empanadas + papas + refresco)",
+        "quantity": 1,
+        "description": "PENDIENTE: elegir 2 empanadas y elegir 1 refresco"
+      },
+      {
+        "name": "Combo Con Todo (2 empanadas + papas + refresco)",
+        "quantity": 1,
+        "description": "PENDIENTE: elegir 2 empanadas y elegir 1 refresco"
+      },
+      {
+        "name": "Combo Con Todo (2 empanadas + papas + refresco)",
+        "quantity": 1,
+        "description": "PENDIENTE: elegir 2 empanadas y elegir 1 refresco"
+      },
+      {
+        "name": "Combo Con Todo (2 empanadas + papas + refresco)",
+        "quantity": 1,
+        "description": "PENDIENTE: elegir 2 empanadas y elegir 1 refresco"
+      },
+      {
+        "name": "Combo Con Todo (2 empanadas + papas + refresco)",
+        "quantity": 1,
+        "description": "PENDIENTE: elegir 2 empanadas y elegir 1 refresco"
+      },
+      {
+        "name": "Combo Con Todo (2 empanadas + papas + refresco)",
+        "quantity": 1,
+        "description": "PENDIENTE: elegir 2 empanadas y elegir 1 refresco"
+      },
+      {
+        "name": "Combo Con Todo (2 empanadas + papas + refresco)",
+        "quantity": 1,
+        "description": "PENDIENTE: elegir 2 empanadas y elegir 1 refresco"
+      },
+      {
+        "name": "Combo Con Todo (2 empanadas + papas + refresco)",
+        "quantity": 1,
+        "description": "PENDIENTE: elegir 2 empanadas y elegir 1 refresco"
+      },
+      {
+        "name": "Combo Con Todo (2 empanadas + papas + refresco)",
+        "quantity": 1,
+        "description": "PENDIENTE: elegir 2 empanadas y elegir 1 refresco"
+      },
+      {
+        "name": "Combo Con Todo (2 empanadas + papas + refresco)",
+        "quantity": 1,
+        "description": "PENDIENTE: elegir 2 empanadas y elegir 1 refresco"
+      },
+      {
+        "name": "Combo Con Todo (2 empanadas + papas + refresco)",
+        "quantity": 1,
+        "description": "PENDIENTE: elegir 2 empanadas y elegir 1 refresco"
+      },
+      {
+        "name": "Combo Con Todo (2 empanadas + papas + refresco)",
+        "quantity": 1,
+        "description": "PENDIENTE: elegir 2 empanadas y elegir 1 refresco"
+      },
+      {
+        "name": "Combo Con Todo (2 empanadas + papas + refresco)",
+        "quantity": 1,
+        "description": "PENDIENTE: elegir 2 empanadas y elegir 1 refresco"
+      },
+      {
+        "name": "Combo Con Todo (2 empanadas + papas + refresco)",
+        "quantity": 1,
+        "description": "PENDIENTE: elegir 2 empanadas y elegir 1 refresco"
+      },
+      {
+        "name": "Combo Con Todo (2 empanadas + papas + refresco)",
+        "quantity": 1,
+        "description": "PENDIENTE: elegir 2 empanadas y elegir 1 refresco"
+      },
+      {
+        "name": "Combo Con Todo (2 empanadas + papas + refresco)",
+        "quantity": 1,
+        "description": "PENDIENTE: elegir 2 empanadas y elegir 1 refresco"
+      },
+      {
+        "name": "Combo Con Todo (2 empanadas + papas + refresco)",
+        "quantity": 1,
+        "description": "PENDIENTE: elegir 2 empanadas y elegir 1 refresco"
+      },
+      {
+        "name": "Combo Con Todo (2 empanadas + papas + refresco)",
+        "quantity": 1,
+        "description": "PENDIENTE: elegir 2 empanadas y elegir 1 refresco"
+      },
+      {
+        "name": "Combo Con Todo (2 empanadas + papas + refresco)",
+        "quantity": 1,
+        "description": "PENDIENTE: elegir 2 empanadas y elegir 1 refresco"
+      },
+      {
+        "name": "Combo Con Todo (2 empanadas + papas + refresco)",
+        "quantity": 1,
+        "description": "PENDIENTE: elegir 2 empanadas y elegir 1 refresco"
+      },
+      {
+        "name": "Combo Con Todo (2 empanadas + papas + refresco)",
+        "quantity": 1,
+        "description": "PENDIENTE: elegir 2 empanadas y elegir 1 refresco"
+      },
+      {
+        "name": "Combo Con Todo (2 empanadas + papas + refresco)",
+        "quantity": 1,
+        "description": "PENDIENTE: elegir 2 empanadas y elegir 1 refresco"
+      },
+      {
+        "name": "Combo Con Todo (2 empanadas + papas + refresco)",
+        "quantity": 1,
+        "description": "PENDIENTE: elegir 2 empanadas y elegir 1 refresco"
+      },
+      {
+        "name": "Combo Con Todo (2 empanadas + papas + refresco)",
+        "quantity": 1,
+        "description": "PENDIENTE: elegir 2 empanadas y elegir 1 refresco"
+      },
+      {
+        "name": "Combo Con Todo (2 empanadas + papas + refresco)",
+        "quantity": 1,
+        "description": "PENDIENTE: elegir 2 empanadas y elegir 1 refresco"
+      },
+      {
+        "name": "Combo Con Todo (2 empanadas + papas + refresco)",
+        "quantity": 1,
+        "description": "PENDIENTE: elegir 2 empanadas y elegir 1 refresco"
+      },
+      {
+        "name": "Combo Con Todo (2 empanadas + papas + refresco)",
+        "quantity": 1,
+        "description": "PENDIENTE: elegir 2 empanadas y elegir 1 refresco"
+      },
+      {
+        "name": "Combo Con Todo (2 empanadas + papas + refresco)",
+        "quantity": 1,
+        "description": "PENDIENTE: elegir 2 empanadas y elegir 1 refresco"
+      },
+      {
+        "name": "Combo Con Todo (2 empanadas + papas + refresco)",
+        "quantity": 1,
+        "description": "PENDIENTE: elegir 2 empanadas y elegir 1 refresco"
+      },
+      {
+        "name": "Combo Con Todo (2 empanadas + papas + refresco)",
+        "quantity": 1,
+        "description": "PENDIENTE: elegir 2 empanadas y elegir 1 refresco"
+      },
+      {
+        "name": "Combo Con Todo (2 empanadas + papas + refresco)",
+        "quantity": 1,
+        "description": "PENDIENTE: elegir 2 empanadas y elegir 1 refresco"
+      },
+      {
+        "name": "Combo Con Todo (2 empanadas + papas + refresco)",
+        "quantity": 1,
+        "description": "PENDIENTE: elegir 2 empanadas y elegir 1 refresco"
+      }
+    ]
+  },
+  "conversation": [
+    {
+      "timestamp": "2025-07-23T10:50:17.094095",
+      "speaker": "assistant",
+      "message": "Todo Empanadas, te atiende Ana, ¿en qué te puedo ayudar?",
+      "elapsed_time": 7.150922
+    },
+    {
+      "timestamp": "2025-07-23T10:50:21.027257",
+      "speaker": "user",
+      "message": "Hola, oye, ¿te puedo hacer un pedido?",
+      "elapsed_time": 11.084084
+    },
+    {
+      "timestamp": "2025-07-23T10:50:30.420114",
+      "speaker": "assistant",
+      "message": "¡Claro! ¿Qué te gustaría pedir? Tenemos empanadas de carne, atún, y queso, entre otras. ¿Algo en particular te llama la atención?",
+      "elapsed_time": 20.476941
+    },
+    {
+      "timestamp": "2025-07-23T10:50:36.523364",
+      "speaker": "user",
+      "message": "Sí, mira, te encargo",
+      "elapsed_time": 26.580191
+    },
+    {
+      "timestamp": "2025-07-23T10:50:38.589525",
+      "speaker": "user",
+      "message": "una empanada de carne,",
+      "elapsed_time": 28.646352
+    },
+    {
+      "timestamp": "2025-07-23T10:50:39.433475",
+      "speaker": "user",
+      "message": "dulce,",
+      "elapsed_time": 29.490302
+    },
+    {
+      "timestamp": "2025-07-23T10:50:40.803821",
+      "speaker": "assistant",
+      "message": "Una",
+      "elapsed_time": 30.860648
+    },
+    {
+      "timestamp": "2025-07-23T10:50:42.774979",
+      "speaker": "user",
+      "message": "una empanada de carne picante,",
+      "elapsed_time": 32.831806
+    },
+    {
+      "timestamp": "2025-07-23T10:50:44.382099",
+      "speaker": "assistant",
+      "message": "¿Quieres",
+      "elapsed_time": 34.438926
+    },
+    {
+      "timestamp": "2025-07-23T10:50:46.682999",
+      "speaker": "user",
+      "message": "una empanada de atún con queso,",
+      "elapsed_time": 36.739826
+    },
+    {
+      "timestamp": "2025-07-23T10:50:48.142281",
+      "speaker": "assistant",
+      "message": "¿Qué",
+      "elapsed_time": 38.199108
+    },
+    {
+      "timestamp": "2025-07-23T10:50:49.582858",
+      "speaker": "user",
+      "message": "y 5 empanadas",
+      "elapsed_time": 39.639685
+    },
+    {
+      "timestamp": "2025-07-23T10:50:49.855869",
+      "speaker": "user",
+      "message": "y",
+      "elapsed_time": 39.912696
+    },
+    {
+      "timestamp": "2025-07-23T10:50:51.069833",
+      "speaker": "user",
+      "message": "de",
+      "elapsed_time": 41.12666
+    },
+    {
+      "timestamp": "2025-07-23T10:50:52.975265",
+      "speaker": "user",
+      "message": "de",
+      "elapsed_time": 43.032092
+    },
+    {
+      "timestamp": "2025-07-23T10:50:56.140583",
+      "speaker": "user",
+      "message": "de",
+      "elapsed_time": 46.19741
+    },
+    {
+      "timestamp": "2025-07-23T10:50:57.229703",
+      "speaker": "user",
+      "message": "empapita,",
+      "elapsed_time": 47.28653
+    },
+    {
+      "timestamp": "2025-07-23T10:51:14.531373",
+      "speaker": "user",
+      "message": "¿Bueno?",
+      "elapsed_time": 64.5882
+    }
+  ],
+  "statistics": {
+    "total_turns": 18,
+    "user_turns": 13,
+    "assistant_turns": 5
+  }
+}

@@ -1,0 +1,61 @@
+{
+  "timestamp": "2025-07-23T12:57:06.536151",
+  "restaurant": "Todo Empanadas",
+  "order": {
+    "order_id": "CALL_ORDERTAKER-20250723125706",
+    "timestamp": "2025-07-23T12:57:06.530211",
+    "customer": {
+      "name": "Alejandro",
+      "phone": "123"
+    },
+    "items": [
+      {
+        "item_id": "combo_goleador",
+        "quantity": 1,
+        "combo_components": [
+          {
+            "name": "Atún con Queso",
+            "empanada_id": "atun_con_queso",
+            "type": "empanada"
+          },
+          {
+            "name": "Atún con Queso",
+            "empanada_id": "atun_con_queso",
+            "type": "empanada"
+          },
+          {
+            "name": "Ensalada Gaucha Chica",
+            "item_id": "ensalada_gaucha_chica",
+            "type": "ensalada"
+          },
+          {
+            "name": "Agua Mineral",
+            "modifier_type": "soda",
+            "modifier_option": "agua_mineral",
+            "type": "modifier"
+          }
+        ],
+        "price": 173
+      }
+    ],
+    "summary": {
+      "subtotal": 173.0,
+      "total": 173.0,
+      "items_count": 1
+    },
+    "status": "pending",
+    "order_type": "pickup",
+    "notes": ""
+  },
+  "call_state": {
+    "user_name": "Alejandro",
+    "user_phone": "1 2 3",
+    "raw_items": [
+      {
+        "name": "Combo Goleador (2 empanadas + ensalada chica + refresco)",
+        "quantity": 1,
+        "description": "con Agua Mineral, AtÃºn con Queso, AtÃºn con Queso"
+      }
+    ]
+  }
+}

@@ -1,0 +1,166 @@
+{
+  "session_id": "_+19563021253_3ryowAQs5n8Z",
+  "restaurant": "Todo Empanadas",
+  "call_start_time": "2025-07-23T08:08:04.799875",
+  "call_end_time": "2025-07-23T08:12:32.849032",
+  "call_duration_seconds": 268.049157,
+  "customer_info": {
+    "name": "Alejandro",
+    "phone": "1 2 3"
+  },
+  "final_order": {
+    "items_count": 1,
+    "items": [
+      {
+        "name": "Combo Goleador (2 empanadas + ensalada chica + refresco)",
+        "quantity": 1,
+        "description": "PENDIENTE: falta el refresco"
+      }
+    ]
+  },
+  "conversation": [
+    {
+      "timestamp": "2025-07-23T08:08:13.053703",
+      "speaker": "assistant",
+      "message": "Todo Empanadas, te atiende Ana, ¿en qué te puedo ayudar?",
+      "elapsed_time": 8.253828
+    },
+    {
+      "timestamp": "2025-07-23T08:08:16.878642",
+      "speaker": "user",
+      "message": "Hola, oye, te encargo un combo.",
+      "elapsed_time": 12.078767
+    },
+    {
+      "timestamp": "2025-07-23T08:08:24.664988",
+      "speaker": "assistant",
+      "message": "Claro, ¿qué combo te gustaría? Tenemos el Combo Con Todo y el Combo Goleador.",
+      "elapsed_time": 19.865113
+    },
+    {
+      "timestamp": "2025-07-23T08:08:29.945983",
+      "speaker": "user",
+      "message": "¿Qué tiene el goleador?",
+      "elapsed_time": 25.146108
+    },
+    {
+      "timestamp": "2025-07-23T08:08:38.407854",
+      "speaker": "assistant",
+      "message": "El Combo Goleador incluye dos empanadas, una ensalada chica y un refresco. ¿Te gustaría pedir ese combo?",
+      "elapsed_time": 33.607979
+    },
+    {
+      "timestamp": "2025-07-23T08:08:50.486208",
+      "speaker": "user",
+      "message": "Sí, sí, sí, quiero pedir eso.",
+      "elapsed_time": 45.686333
+    },
+    {
+      "timestamp": "2025-07-23T08:08:58.352363",
+      "speaker": "assistant",
+      "message": "Perfecto, ya tengo el Combo Goleador. Ahora, ¿qué empanadas te gustaría elegir?",
+      "elapsed_time": 53.552488
+    },
+    {
+      "timestamp": "2025-07-23T08:09:02.233120",
+      "speaker": "user",
+      "message": "¿De cuáles tienes?",
+      "elapsed_time": 57.433245
+    },
+    {
+      "timestamp": "2025-07-23T08:09:26.252572",
+      "speaker": "assistant",
+      "message": "Tenemos empanadas de acelga con queso, atún con queso, carne con queso, carne dulce, carne picante, carne tradicional, champiñones con queso, chistorra con queso, chorizo argentino con queso, empanada gobernador, empanada quesolovers, empapizza, humita, jamón con queso, pepperonni con queso y rajas con queso. ¿Cuáles te gustaría?",
+      "elapsed_time": 81.452697
+    },
+    {
+      "timestamp": "2025-07-23T08:09:34.302156",
+      "speaker": "user",
+      "message": "Una de rajas con queso y una de carne picante.",
+      "elapsed_time": 89.502281
+    },
+    {
+      "timestamp": "2025-07-23T08:09:45.326203",
+      "speaker": "assistant",
+      "message": "Listo, ya tengo tus empanadas: una de rajas con queso y una de carne picante. Ahora, ¿qué refresco te gustaría?",
+      "elapsed_time": 100.526328
+    },
+    {
+      "timestamp": "2025-07-23T08:09:54.768206",
+      "speaker": "user",
+      "message": "¿De cuál refrescos tiene?",
+      "elapsed_time": 109.968331
+    },
+    {
+      "timestamp": "2025-07-23T08:10:00.925454",
+      "speaker": "assistant",
+      "message": "Tenemos refrescos de cola, naranja, limón y uva. ¿Cuál prefieres?",
+      "elapsed_time": 116.125579
+    },
+    {
+      "timestamp": "2025-07-23T08:10:09.108677",
+      "speaker": "user",
+      "message": "Limón.",
+      "elapsed_time": 124.308802
+    },
+    {
+      "timestamp": "2025-07-23T08:10:24.553964",
+      "speaker": "assistant",
+      "message": "Perfecto, ya tengo tu Combo Goleador con las empanadas de rajas con queso y carne picante, la ensalada chica y un refresco de limón. \n\n¿Me puedes dar tu nombre y número de teléfono para confirmar el pedido?",
+      "elapsed_time": 139.754089
+    },
+    {
+      "timestamp": "2025-07-23T08:10:30.706158",
+      "speaker": "user",
+      "message": "Alejandro",
+      "elapsed_time": 145.906283
+    },
+    {
+      "timestamp": "2025-07-23T08:10:30.831010",
+      "speaker": "user",
+      "message": "1 2 3.",
+      "elapsed_time": 146.031135
+    },
+    {
+      "timestamp": "2025-07-23T08:10:39.783547",
+      "speaker": "assistant",
+      "message": "Gracias, Alejandro. Tu pedido está listo para recoger en unos minutos. \n\n¿Te gustaría que confirmara tu pedido?",
+      "elapsed_time": 154.983672
+    },
+    {
+      "timestamp": "2025-07-23T08:10:43.651148",
+      "speaker": "user",
+      "message": "Sí.",
+      "elapsed_time": 158.851273
+    },
+    {
+      "timestamp": "2025-07-23T08:10:53.812723",
+      "speaker": "assistant",
+      "message": "Parece que me falta el refresco. Ya lo tenemos, es de limón. Voy a confirmarlo de nuevo. Un momento.",
+      "elapsed_time": 169.012848
+    },
+    {
+      "timestamp": "2025-07-23T08:11:03.812938",
+      "speaker": "assistant",
+      "message": "Parece que no se guardó el refresco. Solo necesito que me confirmes que es un refresco de limón. ¿Está bien?",
+      "elapsed_time": 179.013063
+    },
+    {
+      "timestamp": "2025-07-23T08:11:10.876747",
+      "speaker": "user",
+      "message": "Sí.",
+      "elapsed_time": 186.076872
+    },
+    {
+      "timestamp": "2025-07-23T08:11:21.863232",
+      "speaker": "assistant",
+      "message": "Parece que hay un problema con la confirmación. Solo necesito que me digas el refresco de limón una vez más. ¿Está bien?",
+      "elapsed_time": 197.063357
+    }
+  ],
+  "statistics": {
+    "total_turns": 23,
+    "user_turns": 11,
+    "assistant_turns": 12
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "session_id": "_+19563021253_cc945KmLRG4B",
+  "restaurant": "Todo Empanadas",
+  "call_start_time": "2025-07-23T12:53:03.817815",
+  "call_end_time": "2025-07-23T12:53:48.553388",
+  "call_duration_seconds": 44.735573,
+  "customer_info": {
+    "name": null,
+    "phone": null
+  },
+  "final_order": {
+    "items_count": 0,
+    "items": []
+  },
+  "conversation": [
+    {
+      "timestamp": "2025-07-23T12:53:10.882025",
+      "speaker": "assistant",
+      "message": "Todo Empanadas, te atiende Ana, ¿en qué te puedo ayudar?",
+      "elapsed_time": 7.06421
+    },
+    {
+      "timestamp": "2025-07-23T12:53:21.526390",
+      "speaker": "user",
+      "message": "Hola, oye, ¿qué tienes en el menú?",
+      "elapsed_time": 17.708575
+    },
+    {
+      "timestamp": "2025-07-23T12:53:39.271434",
+      "speaker": "assistant",
+      "message": "Tenemos una variedad de opciones, como empanadas de carne, atún, queso, y algunas otras. También tenemos ensaladas, papas gauchas, combos que incluyen empanadas con papas y refresco, y postres como alfajores y cheesecake. ¿Hay algo en particular que te gustaría probar?",
+      "elapsed_time": 35.453619
+    }
+  ],
+  "statistics": {
+    "total_turns": 3,
+    "user_turns": 1,
+    "assistant_turns": 2
+  }
+}

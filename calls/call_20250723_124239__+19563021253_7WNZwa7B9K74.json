@@ -1,0 +1,46 @@
+{
+  "session_id": "_+19563021253_7WNZwa7B9K74",
+  "restaurant": "Todo Empanadas",
+  "call_start_time": "2025-07-23T12:40:48.948550",
+  "call_end_time": "2025-07-23T12:42:39.529999",
+  "call_duration_seconds": 110.581449,
+  "customer_info": {
+    "name": null,
+    "phone": null
+  },
+  "final_order": {
+    "items_count": 1,
+    "items": [
+      {
+        "name": "Combo Goleador (2 empanadas + ensalada chica + refresco)",
+        "quantity": 1,
+        "description": "con Carne Picante, Carne Picante, Coca Cola"
+      }
+    ]
+  },
+  "conversation": [
+    {
+      "timestamp": "2025-07-23T12:40:56.233434",
+      "speaker": "assistant",
+      "message": "Todo Empanadas, te atiende Ana, ¿en qué te puedo ayudar?",
+      "elapsed_time": 7.284884
+    },
+    {
+      "timestamp": "2025-07-23T12:41:15.173866",
+      "speaker": "user",
+      "message": "Oye, te encargo un combo goleador.",
+      "elapsed_time": 26.225316
+    },
+    {
+      "timestamp": "2025-07-23T12:41:28.973129",
+      "speaker": "assistant",
+      "message": "Genial, así que tienes un Combo Goleador con dos empanadas de carne picante, una ensalada chica y un refresco de Coca Cola. ¿Quieres agregar algo más a tu orden o ya está lista?",
+      "elapsed_time": 40.024579
+    }
+  ],
+  "statistics": {
+    "total_turns": 3,
+    "user_turns": 1,
+    "assistant_turns": 2
+  }
+}

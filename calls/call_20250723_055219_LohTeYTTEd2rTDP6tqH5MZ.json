@@ -1,0 +1,142 @@
+{
+  "session_id": "LohTeYTTEd2rTDP6tqH5MZ",
+  "restaurant": "Todo Empanadas",
+  "call_start_time": "2025-07-23T05:48:57.714174",
+  "call_end_time": "2025-07-23T05:52:19.078305",
+  "call_duration_seconds": 201.364131,
+  "customer_info": {
+    "name": "Alejandro",
+    "phone": "8342870544"
+  },
+  "final_order": {
+    "items_count": 1,
+    "items": [
+      {
+        "name": "Combo Goleador (2 empanadas + ensalada chica + refresco)",
+        "quantity": 1,
+        "description": "con Acelga con Queso, AtÃºn con Queso, Fanta Naranja"
+      }
+    ]
+  },
+  "conversation": [
+    {
+      "timestamp": "2025-07-23T05:49:04.059757",
+      "speaker": "assistant",
+      "message": "Todo Empanadas, te atiende Ana, ¿en qué te puedo ayudar?",
+      "elapsed_time": 6.345583
+    },
+    {
+      "timestamp": "2025-07-23T05:49:08.234637",
+      "speaker": "user",
+      "message": "Hola, oye, te quiero hacer un pedido.",
+      "elapsed_time": 10.520463
+    },
+    {
+      "timestamp": "2025-07-23T05:49:11.187455",
+      "speaker": "assistant",
+      "message": "Claro, ¿qué te gustaría pedir?",
+      "elapsed_time": 13.473281
+    },
+    {
+      "timestamp": "2025-07-23T05:49:15.960770",
+      "speaker": "user",
+      "message": "A ver qué combos tienes.",
+      "elapsed_time": 18.246596
+    },
+    {
+      "timestamp": "2025-07-23T05:49:28.439191",
+      "speaker": "assistant",
+      "message": "Tenemos el Combo Con Todo, que incluye dos empanadas, papas y refresco, y el Combo Goleador, que lleva dos empanadas, una ensalada chica y refresco. ¿Te gustaría alguno de esos?",
+      "elapsed_time": 30.725017
+    },
+    {
+      "timestamp": "2025-07-23T05:49:30.880939",
+      "speaker": "user",
+      "message": "El goleador.",
+      "elapsed_time": 33.166765
+    },
+    {
+      "timestamp": "2025-07-23T05:49:36.218512",
+      "speaker": "assistant",
+      "message": "Perfecto, el Combo Goleador. ¿Qué empanadas te gustaría elegir?",
+      "elapsed_time": 38.504338
+    },
+    {
+      "timestamp": "2025-07-23T05:49:42.175470",
+      "speaker": "user",
+      "message": "¿Cuáles tienes?",
+      "elapsed_time": 44.461296
+    },
+    {
+      "timestamp": "2025-07-23T05:50:08.358152",
+      "speaker": "assistant",
+      "message": "Tenemos varias opciones de empanadas: acelga con queso, atún con queso, carne con queso, carne dulce, carne picante, carne tradicional, champiñones con queso, chistorra con queso, chorizo argentino con queso, empanada gobernador, empanada quesolovers, empapizza, humita, jamón con queso, pepperonni con queso y rajas con queso. ¿Cuáles te gustan?",
+      "elapsed_time": 70.643978
+    },
+    {
+      "timestamp": "2025-07-23T05:50:17.438807",
+      "speaker": "user",
+      "message": "Que las 2 sean de carne con queso.",
+      "elapsed_time": 79.724633
+    },
+    {
+      "timestamp": "2025-07-23T05:50:24.750611",
+      "speaker": "assistant",
+      "message": "Entonces, el Combo Goleador con dos empanadas de carne con queso. ¿Algo más que te gustaría agregar?",
+      "elapsed_time": 87.036437
+    },
+    {
+      "timestamp": "2025-07-23T05:50:30.773112",
+      "speaker": "user",
+      "message": "No, nada más.",
+      "elapsed_time": 93.058938
+    },
+    {
+      "timestamp": "2025-07-23T05:50:42.359382",
+      "speaker": "assistant",
+      "message": "Perfecto, entonces tengo tu pedido: un Combo Goleador con dos empanadas de carne con queso. ¿Me puedes dar tu nombre y número de teléfono, por favor?",
+      "elapsed_time": 104.645208
+    },
+    {
+      "timestamp": "2025-07-23T05:51:03.248758",
+      "speaker": "user",
+      "message": "Alejandro 8 3 4 2 8 7 0 5 4 4.",
+      "elapsed_time": 125.534584
+    },
+    {
+      "timestamp": "2025-07-23T05:51:17.597836",
+      "speaker": "assistant",
+      "message": "Listo, Alejandro. Tu pedido está registrado. Solo falta confirmar, ¿estás listo para finalizarlo?",
+      "elapsed_time": 139.883662
+    },
+    {
+      "timestamp": "2025-07-23T05:51:24.877144",
+      "speaker": "user",
+      "message": "Sí,",
+      "elapsed_time": 147.16297
+    },
+    {
+      "timestamp": "2025-07-23T05:51:32.668407",
+      "speaker": "assistant",
+      "message": "Perdón, me faltó preguntarte por el refresco. ¿Qué refresco te gustaría para tu Combo Goleador?",
+      "elapsed_time": 154.954233
+    },
+    {
+      "timestamp": "2025-07-23T05:51:36.641261",
+      "speaker": "user",
+      "message": "Un fanta.",
+      "elapsed_time": 158.927087
+    },
+    {
+      "timestamp": "2025-07-23T05:51:54.513481",
+      "speaker": "assistant",
+      "message": "Parece que hubo un pequeño problema al confirmar tu pedido. Déjame intentar de nuevo. Solo para confirmar, es un Combo Goleador con dos empanadas de carne con queso y un refresco Fanta, ¿correcto?",
+      "elapsed_time": 176.799307
+    }
+  ],
+  "statistics": {
+    "total_turns": 19,
+    "user_turns": 9,
+    "assistant_turns": 10
+  }
+}

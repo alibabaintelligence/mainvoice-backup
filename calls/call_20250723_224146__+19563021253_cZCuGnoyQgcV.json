@@ -1,0 +1,28 @@
+{
+  "session_id": "_+19563021253_cZCuGnoyQgcV",
+  "restaurant": "Todo Empanadas",
+  "call_start_time": "2025-07-23T22:41:31.766950",
+  "call_end_time": "2025-07-23T22:41:46.676392",
+  "call_duration_seconds": 14.909442,
+  "customer_info": {
+    "name": null,
+    "phone": null
+  },
+  "final_order": {
+    "items_count": 0,
+    "items": []
+  },
+  "conversation": [
+    {
+      "timestamp": "2025-07-23T22:41:38.981344",
+      "speaker": "assistant",
+      "message": "Todo Empanadas, te atiende Ana, ¿en qué te puedo ayudar?",
+      "elapsed_time": 7.214394
+    }
+  ],
+  "statistics": {
+    "total_turns": 1,
+    "user_turns": 0,
+    "assistant_turns": 1
+  }
+}
