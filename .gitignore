@@ -5,3 +5,5 @@ venv/
 
 /orders
 /calls
+*pycache*
+*.pyc

@@ -1,0 +1,276 @@
+import os
+import json
+import asyncio
+import logging
+from pathlib import Path
+from datetime import datetime
+
+from livekit.agents import (
+    AgentSession,
+    JobContext,
+    JobProcess,
+    cli,
+    WorkerOptions,
+)
+from livekit.agents.voice import room_io
+from livekit.agents import BackgroundAudioPlayer, AudioConfig, BuiltinAudioClip
+from livekit.plugins import (
+    deepgram,
+    groq,
+    silero,
+    elevenlabs,
+    noise_cancellation,
+)
+
+from ..models.order import CallState
+from ..services.order_validator import OrderValidator
+from ..services.agent import RestaurantAgent
+from ..config.settings import (
+    API_KEYS,
+    VAD_CONFIG,
+    AGENT_SESSION_CONFIG,
+    BACKGROUND_AUDIO_CONFIG,
+)
+
+logger = logging.getLogger(__name__)
+
+
+def prewarm(proc: JobProcess):
+    """Prewarm function to initialize components before the agent starts."""
+    proc.userdata["vad"] = silero.VAD.load()
+
+
+async def entrypoint(ctx: JobContext):
+    """Main entrypoint for the LiveKit voice assistant."""
+    call_id = ctx.room.name.split("-")[-1]  # Extract short ID for logging
+    logger.info(f"📞 NEW SESSION [{call_id}]")
+
+    # Load menu data
+    menu_path = Path(__file__).parent.parent.parent / "menu_data.json"
+    try:
+        with open(menu_path, "r") as f:
+            menu_data = json.load(f)
+        logger.info(f"Loaded menu for {menu_data['restaurant_name']}")
+    except Exception as e:
+        logger.error(f"Failed to load menu data: {e}")
+        return
+
+    # Initialize components
+    call_state = CallState()
+    call_state.call_start_time = datetime.now()  # Track when the call started
+    validator = OrderValidator(menu_data, API_KEYS["groq"])
+    restaurant_agent = RestaurantAgent(menu_data, call_state, validator)
+
+    # ============================================================================
+    # OPTION 3: Gemini Live API (Recommended for best quality)
+    # ============================================================================
+    # if API_KEYS["google"]:
+    #     logger.info("🔥🔥🔥 Using Gemini Live API: gemini-2.5-flash-preview")
+    #     session = AgentSession(
+    #         llm=google.beta.realtime.RealtimeModel(
+    #             model="gemini-2.5-flash-preview-native-audio-dialog",
+    #             voice="Laomedeia",
+    #             temperature=0.8,
+    #             language="es-US",
+    #         ),
+    #         allow_interruptions=True,
+    #         min_consecutive_speech_delay=0.40,
+    #     )
+    # ============================================================================
+    # OPTION 1: OpenAI Realtime API
+    # ============================================================================
+    # elif API_KEYS["openai"] and os.getenv("USE_OPENAI_REALTIME", "false").lower() == "true":
+    #     logger.info("Using OpenAI Realtime API")
+    #     from openai.types.beta.realtime.session import TurnDetection
+    #     session = AgentSession(
+    #         llm=openai.realtime.RealtimeModel(
+    #             model="gpt-4o-realtime-preview",
+    #             voice="sage",
+    #             temperature=1.0,
+    #             speed=1.05,
+    #             turn_detection=TurnDetection(
+    #                 type="semantic_vad",
+    #                 eagerness="auto",
+    #                 create_response=True,
+    #                 interrupt_response=True,
+    #             )
+    #         ),
+    #     )
+    # ============================================================================
+    # OPTION 2: STT-LLM-TTS Pipeline
+    # ============================================================================
+
+    # Create STT-LLM-TTS pipeline components
+    stt = deepgram.STT(
+        model="nova-2-general",
+        language="es-ES",
+        smart_format=True,
+        punctuate=True,
+        filler_words=True,
+        interim_results=True,
+    )
+
+    # Groq LLM (Using function calling compatible model)
+    llm = groq.LLM(
+        model="meta-llama/llama-4-maverick-17b-128e-instruct",
+        temperature=0.0,
+        parallel_tool_calls=True,
+    )
+
+    # llm = openai.LLM(
+    #     model="gpt-4o-mini",
+    #     temperature=0.0,
+    #     parallel_tool_calls=True,
+    # )
+
+    # Rime TTS (commented out)
+    # tts = rime.TTS(
+    #     model="mistv2",
+    #     speaker="isa",
+    #     speed_alpha=0.87,
+    #     # reduce_latency=True,
+    #     lang="spa",
+    #     temperature=1.0,
+    # )
+
+    # ElevenLabs TTS
+    tts = elevenlabs.TTS(
+        voice_id="tTQzD8U9VSnJgfwC6HbY",
+        model="eleven_flash_v2_5",
+        # voice_settings=VoiceSettings(
+        #     stability=0.5,
+        #     similarity_boost=0.75,
+        #     speed=1.0,
+        #     style=0.0,
+        #     use_speaker_boost=True,
+        # )
+    )
+
+    # VAD configuration
+    tuned_vad = silero.VAD.load(**VAD_CONFIG)
+
+    # Create agent session with STT-LLM-TTS pipeline
+    session = AgentSession(
+        turn_detection=AGENT_SESSION_CONFIG["turn_detection"],
+        vad=tuned_vad,
+        stt=stt,
+        llm=llm,
+        tts=tts,
+        allow_interruptions=AGENT_SESSION_CONFIG["allow_interruptions"],
+        # give X ms buffer after Deepgram silence to avoid premature cutoff
+        min_endpointing_delay=AGENT_SESSION_CONFIG["min_endpointing_delay"],
+        max_endpointing_delay=AGENT_SESSION_CONFIG["max_endpointing_delay"],
+    )
+
+    # ============================================================================
+
+    # Add event listener for conversation tracking
+    def on_conversation_item_added(event):
+        """Called when a conversation item is added to the chat history."""
+        try:
+            # Get the role (user or assistant)
+            role = event.item.role
+
+            # Get the text content
+            text_content = event.item.text_content
+
+            # Log based on role
+            if role == "user":
+                logger.info(f"🎤 User said: {text_content}")
+                restaurant_agent.log_conversation_turn("user", text_content)
+            elif role == "assistant":
+                logger.info(f"🤖 Assistant said: {text_content}")
+                logger.info(restaurant_agent.call_state.get_summary())
+                restaurant_agent.log_conversation_turn("assistant", text_content)
+
+        except Exception as e:
+            logger.debug(f"Error processing conversation item: {e}")
+
+    def on_session_close(event):
+        """Called when the session closes."""
+        logger.info(f"Session closing...")
+        # Save conversation log when call ends
+        asyncio.create_task(restaurant_agent.save_conversation_log(call_id))
+        logger.info(f"Call {call_id} ended - conversation saved")
+
+    # Use the conversation_item_added event for cleaner tracking
+    session.on("conversation_item_added", on_conversation_item_added)
+    session.on("close", on_session_close)
+
+    # Start the session with the agent
+    await session.start(
+        agent=restaurant_agent,
+        room=ctx.room,
+        room_input_options=room_io.RoomInputOptions(
+            noise_cancellation=noise_cancellation.BVCTelephony(),
+        ),
+    )
+
+    # Add background audio for realistic sound
+    background_audio = BackgroundAudioPlayer(
+        ambient_sound=AudioConfig(
+            BuiltinAudioClip.OFFICE_AMBIENCE, 
+            volume=BACKGROUND_AUDIO_CONFIG["ambient_volume"]
+        ),
+        thinking_sound=[
+            AudioConfig(
+                BuiltinAudioClip.KEYBOARD_TYPING, 
+                volume=BACKGROUND_AUDIO_CONFIG["thinking_volume"]
+            ),
+            # AudioConfig(BuiltinAudioClip.KEYBOARD_TYPING2, volume=0.7),
+        ],
+        stream_timeout_ms=BACKGROUND_AUDIO_CONFIG["stream_timeout_ms"],
+    )
+    await background_audio.start(room=ctx.room, agent_session=session)
+
+    # Wait for the first participant to connect
+    participant = await ctx.wait_for_participant()
+    logger.info(f"starting voice assistant for participant {participant.identity}")
+
+    # Generate initial greeting
+    restaurant_name = menu_data["restaurant_name"]
+    greeting_instruction = f"""
+################################################################################
+# SALUDO INICIAL
+################################################################################
+Eres Ana, cajera de {restaurant_name}.
+Da una bienvenida MUY BREVE y natural.
+Ejemplo: "{restaurant_name}, te atiende Ana, ¿en qué te puedo ayudar?"
+NO des información adicional, solo saluda.
+"""
+
+    await session.generate_reply(instructions=greeting_instruction)
+    logger.info("Voice assistant started and greeting delivered")
+
+
+def run_livekit_agent():
+    """Run the LiveKit agent with CLI."""
+    logger.info("🚀 Voice agent is starting up!")
+
+    # Log environment variables for testing purposes
+    logger.info("🔧 ENVIRONMENT VARIABLES CHECK:")
+    env_vars = {
+        "LIVEKIT_URL": os.getenv("LIVEKIT_URL", "❌ NOT SET"),
+        "LIVEKIT_API_KEY": os.getenv("LIVEKIT_API_KEY", "❌ NOT SET"),
+        "LIVEKIT_API_SECRET": os.getenv("LIVEKIT_API_SECRET", "❌ NOT SET"),
+        "OPENAI_API_KEY": API_KEYS["openai"] or "❌ NOT SET",
+        "GROQ_API_KEY": API_KEYS["groq"] or "❌ NOT SET",
+        "DEEPGRAM_API_KEY": API_KEYS["deepgram"] or "❌ NOT SET",
+        "ELEVEN_API_KEY": API_KEYS["eleven"] or "❌ NOT SET",
+        "GOOGLE_API_KEY": API_KEYS["google"] or "❌ NOT SET",
+    }
+
+    for var_name, var_value in env_vars.items():
+        if var_value == "❌ NOT SET":
+            logger.warning(f"   {var_name}: {var_value}")
+        else:
+            # Show only first 8 characters for security
+            masked_value = f"{var_value[:8]}..." if len(var_value) > 8 else var_value
+            logger.info(f"   {var_name}: ✅ {masked_value}")
+
+    cli.run_app(
+        WorkerOptions(
+            entrypoint_fnc=entrypoint,
+            prewarm_fnc=prewarm,
+        ),
+    ) 
