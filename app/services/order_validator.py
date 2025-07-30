@@ -6,6 +6,8 @@ from datetime import datetime
 import groq as groq_client
 
 from ..models.order import CallState
+from ..baml_client.async_client import b
+from ..baml_client.types import Menu
 
 
 logger = logging.getLogger(__name__)
@@ -18,13 +20,13 @@ class OrderValidator:
     2. Python is then used to verify the IDs and calculate the final, correct prices.
     """
 
-    def __init__(self, menu_data: Dict[str, Any], groq_api_key: str):
+    def __init__(self, menu_data: Menu, groq_api_key: str):
         self.menu_data = menu_data
         self.groq_client = groq_client.Groq(api_key=groq_api_key)
         self.item_lookup = {
-            item["id"]: item
-            for category in menu_data["categories"]
-            for item in category["items"]
+            item.id: item
+            for category in menu_data.categories
+            for item in category.items
         }
 
     async def validate_order(self, call_state: CallState) -> Dict[str, Any]:
@@ -160,15 +162,14 @@ SOLO RESPONDE CON EL JSON, NO COMENTARIOS NI NADA MÁS, YA QUE SERÁ PROCESADO D
 
     def _format_menu_for_validation(self) -> str:
         menu_str = ""
-        for category in self.menu_data["categories"]:
-            menu_str += f"\n# {category['name']}\n"
-            for item in category["items"]:
-                menu_str += f"- {item['id']}: {item['name']}\n"
+        for category in self.menu_data.categories:
+            menu_str += f"\n# {category.name}\n"
+            for item in category.items:
+                menu_str += f"- {item.id}: {item.name}\n"
         menu_str += "\n# Modificadores de Refresco\n"
-        for option_id, option_name in self.menu_data["modifiers"]["soda"][
-            "options"
-        ].items():
-            menu_str += f"- soda:{option_id}: {option_name}\n"
+        if self.menu_data.modifiers:
+            for option in self.menu_data.modifiers[0].options:
+                menu_str += f"- soda:{option.id}: {option.name}\n"
         return menu_str
 
     def _format_order_for_validation(self, call_state: CallState) -> str:

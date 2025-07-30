@@ -13,6 +13,8 @@ from ..models.order import CallState, OrderItem, ComboComponent
 from ..services.menu_matcher import MenuMatcher
 from ..services.order_validator import OrderValidator
 from ..config.settings import WANSOFT_BACKEND_URL
+from ..baml_client.async_client import b
+from ..baml_client.types import Menu
 
 logger = logging.getLogger(__name__)
 
@@ -22,7 +24,7 @@ class RestaurantAgent(Agent):
 
     def __init__(
         self,
-        menu_data: Dict[str, Any],
+        menu_data: Menu,
         call_state: CallState,
         validator: OrderValidator,
     ):
@@ -41,7 +43,7 @@ class RestaurantAgent(Agent):
         """
         Builds a "voice-first" system prompt, optimized for a live conversation.
         """
-        restaurant_name = self.menu_data["restaurant_name"]
+        restaurant_name = self.menu_data.restaurant_name
 
         # Build the complete instructions with clear sections
         instructions = f"""
@@ -75,14 +77,17 @@ El cliente NO debe sospechar que eres IA - sé completamente natural.
 ################################################################################
 """
         # Add menu items by category from the old prompt's style
-        for category in self.menu_data["categories"]:
-            instructions += f"\n# {category['name']}\n"
-            for item in category["items"]:
-                instructions += f"- {item['name']}\n"
+        for category in self.menu_data.categories:
+            instructions += f"\n# {category.name}\n"
+            for item in category.items:
+                instructions += f"- {item.name}\n"
 
         instructions += "\n\n# MODIFICADORES DISPONIBLES (Para combos)\n"
-        soda_options = self.menu_data["modifiers"]["soda"]["options"]
-        soda_list = ", ".join(soda_options.values())
+        if self.menu_data.modifiers:
+            soda_options = self.menu_data.modifiers[0].options
+            soda_list = ", ".join([option.name for option in soda_options])
+        else:
+            soda_list = "No hay refrescos disponibles"
         instructions += f"- Refrescos (solo hay estos sabores): {soda_list}\n"
 
         instructions += """
@@ -344,14 +349,14 @@ Paso 3: BASADO EN LA INTENCIÓN Y EL ESTADO, ¿QUÉ DEBO HACER?
             # Listas de componentes disponibles para el fuzzy matching
             empanada_list = [
                 item
-                for c in self.menu_data["categories"]
-                if c["name"] == "Empanadas individuales"
-                for item in c["items"]
+                for c in self.menu_data.categories
+                if c.name == "Empanadas individuales"
+                for item in c.items
             ]
-            soda_options = self.menu_data["modifiers"]["soda"]["options"]
+            soda_options = self.menu_data.modifiers[0].options if self.menu_data.modifiers else []
 
-            all_component_names = [emp["name"] for emp in empanada_list] + list(
-                soda_options.values()
+            all_component_names = [emp.name for emp in empanada_list] + list(
+                [option.name for option in soda_options]
             )
 
             tipos_a_modificar = set()
@@ -366,9 +371,9 @@ Paso 3: BASADO EN LA INTENCIÓN Y EL ESTADO, ¿QUÉ DEBO HACER?
                     matched_name_lower, _, matched_index = match
                     # Find the original name with proper casing
                     matched_name = all_component_names[matched_index]
-                    if matched_name in [emp["name"] for emp in empanada_list]:
+                    if matched_name in [emp.name for emp in empanada_list]:
                         tipos_a_modificar.add("empanada")
-                    elif matched_name in soda_options.values():
+                    elif matched_name in [option.name for option in soda_options]:
                         tipos_a_modificar.add("modifier")
 
             # Limpieza selectiva: solo borramos los tipos que vamos a reemplazar.
@@ -411,15 +416,15 @@ Paso 3: BASADO EN LA INTENCIÓN Y EL ESTADO, ¿QUÉ DEBO HACER?
                 matched_name = all_component_names[matched_index]
 
                 # Determinar si es empanada o refresco y añadirlo
-                if matched_name in [emp["name"] for emp in empanada_list]:
+                if matched_name in [emp.name for emp in empanada_list]:
                     emp_obj = next(
-                        emp for emp in empanada_list if emp["name"] == matched_name
+                        emp for emp in empanada_list if emp.name == matched_name
                     )
                     for _ in range(cantidad):
                         target_item.combo_components.append(
                             ComboComponent(
-                                name=emp_obj["name"],
-                                item_id=emp_obj["id"],
+                                name=emp_obj.name,
+                                item_id=emp_obj.id,
                                 type="empanada",
                             )
                         )
@@ -427,11 +432,11 @@ Paso 3: BASADO EN LA INTENCIÓN Y EL ESTADO, ¿QUÉ DEBO HACER?
                         f"[seleccionar_componentes] ✅ Componente de empanada agregado: {cantidad}x {matched_name}"
                     )
 
-                elif matched_name in soda_options.values():
+                elif matched_name in [option.name for option in soda_options]:
                     soda_id = next(
-                        key
-                        for key, value in soda_options.items()
-                        if value == matched_name
+                        option.id
+                        for option in soda_options
+                        if option.name == matched_name
                     )
                     target_item.modifiers.append(f"soda:{soda_id}")
                     target_item.combo_components.append(
@@ -717,7 +722,7 @@ Paso 3: BASADO EN LA INTENCIÓN Y EL ESTADO, ¿QUÉ DEBO HACER?
             # Prepare order data with metadata
             order_log = {
                 "timestamp": datetime.now().isoformat(),
-                "restaurant": self.menu_data["restaurant_name"],
+                "restaurant": self.menu_data.restaurant_name,
                 "order": validated_order,
                 "call_state": {
                     "user_name": self.call_state.user_name,
@@ -784,7 +789,7 @@ Paso 3: BASADO EN LA INTENCIÓN Y EL ESTADO, ¿QUÉ DEBO HACER?
             # Prepare conversation data
             conversation_data = {
                 "session_id": session_id,
-                "restaurant": self.menu_data["restaurant_name"],
+                "restaurant": self.menu_data.restaurant_name,
                 "call_start_time": (
                     self.call_state.call_start_time.isoformat()
                     if self.call_state.call_start_time

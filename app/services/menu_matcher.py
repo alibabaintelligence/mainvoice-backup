@@ -4,6 +4,8 @@ from unidecode import unidecode
 from rapidfuzz import process
 
 from ..models.order import OrderItem
+from ..baml_client.async_client import b
+from ..baml_client.types import Menu
 
 logger = logging.getLogger(__name__)
 
@@ -11,7 +13,7 @@ logger = logging.getLogger(__name__)
 class MenuMatcher:
     """Handles fuzzy matching and menu item resolution."""
     
-    def __init__(self, menu_data: Dict[str, Any]):
+    def __init__(self, menu_data: Menu):
         self.menu_data = menu_data
         
     def fuzzy_match_menu_item(self, spoken: str) -> Optional[Tuple[str, str, float]]:
@@ -35,13 +37,13 @@ class MenuMatcher:
 
         # Build item list with metadata
         all_items: List[Dict[str, Any]] = []
-        for category in self.menu_data["categories"]:
-            for item in category["items"]:
+        for category in self.menu_data.categories:
+            for item in category.items:
                 all_items.append({
-                    "name": item["name"],
-                    "id": item["id"],
-                    "price": item["price"],
-                    "tokens": set(item["name"].lower().split()),
+                    "name": item.name,
+                    "id": item.id,
+                    "price": item.price,
+                    "tokens": set(item.name.lower().split()),
                 })
 
         if not all_items:
@@ -205,9 +207,9 @@ class MenuMatcher:
     def suggest_similar_items(self, spoken: str) -> List[str]:
         """Suggest similar menu items if an exact match isn't found."""
         all_items = []
-        for category in self.menu_data["categories"]:
-            for item in category["items"]:
-                all_items.append(item["name"])
+        for category in self.menu_data.categories:
+            for item in category.items:
+                all_items.append(item.name)
 
         results = process.extract(spoken.lower(), all_items, limit=3, score_cutoff=40)
         return [result[0] for result in results] 

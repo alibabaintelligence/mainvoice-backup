@@ -2,8 +2,11 @@ import os
 import json
 import asyncio
 import logging
+import time
 from pathlib import Path
 from datetime import datetime
+from ..baml_client.async_client import b
+from ..baml_client.types import Menu
 
 from livekit.agents import (
     AgentSession,
@@ -17,6 +20,7 @@ from livekit.agents import BackgroundAudioPlayer, AudioConfig, BuiltinAudioClip
 from livekit.plugins import (
     deepgram,
     groq,
+    google,
     silero,
     elevenlabs,
     noise_cancellation,
@@ -49,10 +53,12 @@ async def entrypoint(ctx: JobContext):
     menu_path = Path(__file__).parent.parent.parent / "menu_data.json"
     try:
         with open(menu_path, "r") as f:
-            menu_data = json.load(f)
-        logger.info(f"Loaded menu for {menu_data['restaurant_name']}")
+            temp_menu_data = json.load(f)
+            temp_menu_data_str = json.dumps(temp_menu_data)
+            menu_data = b.parse.GetMenu(temp_menu_data_str)
+        logger.info("Loaded menu for %s", menu_data.restaurant_name)
     except Exception as e:
-        logger.error(f"Failed to load menu data: {e}")
+        logger.error("Failed to load menu data: %s", e)
         return
 
     # Initialize components
@@ -111,10 +117,15 @@ async def entrypoint(ctx: JobContext):
     )
 
     # Groq LLM (Using function calling compatible model)
-    llm = groq.LLM(
-        model="meta-llama/llama-4-maverick-17b-128e-instruct",
+    # llm = groq.LLM(
+    #     model="meta-llama/llama-4-maverick-17b-128e-instruct",
+    #     temperature=0.0,
+    #     parallel_tool_calls=True,
+    # )
+
+    llm = google.LLM(
+        model="gemini-2.5-flash",
         temperature=0.0,
-        parallel_tool_calls=True,
     )
 
     # llm = openai.LLM(
@@ -228,7 +239,7 @@ async def entrypoint(ctx: JobContext):
     logger.info(f"starting voice assistant for participant {participant.identity}")
 
     # Generate initial greeting
-    restaurant_name = menu_data["restaurant_name"]
+    restaurant_name = menu_data.restaurant_name
     greeting_instruction = f"""
 ################################################################################
 # SALUDO INICIAL
