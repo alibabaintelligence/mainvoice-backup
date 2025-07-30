@@ -1,6 +1,7 @@
 .env.local
 .venv/
 venv/
+venv
 .DS_Store
 
 /orders
