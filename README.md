@@ -105,15 +105,46 @@ The agent requires API keys for various services.
 To run the agent on your local machine with hot-reloading (automatically restarts when you save code changes), use the `dev` command:
 
 ```bash
-python agent.py dev
+python run.py dev
 ```
 
 ### 5. Run for Production (Docker & Fly.io)
 The included `Dockerfile` is configured to run the agent in production mode. It uses the `start` command, which is more stable and efficient for a deployed environment.
 
 ```dockerfile
-# Run the agent
-CMD ["python", "agent.py", "start"]
+# Run the agent  
+CMD ["python", "run.py", "start"]
+```
+
+### 6. Additional Execution Options
+
+The refactored application now supports multiple execution modes:
+
+```bash
+# Production mode: HTTP server + LiveKit agent (recommended for deployment)
+python run.py start
+
+# Development mode: LiveKit agent only (recommended for local development)
+python run.py dev
+
+# Web server only: Just the HTTP health check server (useful for testing)
+python run.py web
 ```
 
 When deploying to a service like Fly.io, you must set the same environment variables from your `.env.local` file as "secrets" in your Fly.io application settings.
+
+## Project Structure
+
+The application has been refactored from a single `agent.py` file into a well-structured FastAPI application:
+
+```
+app/
+├── main.py                 # FastAPI application & main entry point
+├── models/                 # Data models (CallState, OrderItem, etc.)
+├── services/               # Business logic (agent, validation, matching)
+├── config/                 # Configuration & constants  
+├── utils/                  # Utility functions
+└── livekit/               # LiveKit-specific code
+```
+
+This structure improves maintainability, testability, and follows FastAPI best practices while preserving 100% of the original functionality.

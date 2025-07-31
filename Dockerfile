@@ -17,6 +17,9 @@ COPY . .
 # Create calls directory for logs
 RUN mkdir -p calls
 
+# Generate BAML client
+RUN baml-cli generate
+
 # Expose port
 EXPOSE 8080
 
