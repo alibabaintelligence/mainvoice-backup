@@ -31,6 +31,12 @@ class OrderValidator:
 
     async def validate_order(self, order_status: OrderStatus) -> Dict[str, Any]:
         llm_structured_order = await self._get_structured_order_from_llm(order_status)
+        
+        # Handle both formats: {"items": [...]} and {"order_items": [...], ...}
+        if llm_structured_order and "order_items" in llm_structured_order:
+            # Convert to expected format
+            llm_structured_order = {"items": llm_structured_order.get("order_items", [])}
+        
         if not llm_structured_order or "items" not in llm_structured_order:
             return {
                 "valid": False,
@@ -76,6 +82,12 @@ Convierta el RESUMEN DE LA ORDEN en un formato JSON.
     }}
   ]
 }}
+
+IMPORTANTE: 
+- SOLO incluya el campo "items" en su respuesta
+- NO incluya "user_name", "user_phone", "is_confirmed" o "order_items"
+- Extraiga ÚNICAMENTE los items del pedido y formatéelos según el ejemplo anterior
+- Si ve un JSON con "order_items", conviértalo a "items"
 
 SOLO RESPONDE CON EL JSON, NO COMENTARIOS NI NADA MÁS, YA QUE SERÁ PROCESADO DIRECTAMENTE.
 """
