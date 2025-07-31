@@ -79,11 +79,6 @@
           "price": 54
         },
         {
-          "id": "atun_con_queso",
-          "name": "Atún con Queso",
-          "price": 54
-        },
-        {
           "id": "carne_con_queso",
           "name": "Carne con Queso",
           "price": 54
@@ -116,11 +111,6 @@
         {
           "id": "chorizo_argentino_con_queso",
           "name": "Chorizo Argentino con Queso",
-          "price": 54
-        },
-        {
-          "id": "empanada_gobernador",
-          "name": "Empanada Gobernador",
           "price": 54
         },
         {
@@ -225,10 +215,6 @@
         {
           "id": "fanta_naranja",
           "name": "Fanta Naranja"
-        },
-        {
-          "id": "agua_mineral",
-          "name": "Agua Mineral"
         },
         {
           "id": "agua_natural",

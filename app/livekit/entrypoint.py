@@ -8,7 +8,7 @@ from datetime import datetime
 from ..baml_client.sync_client import b
 from ..baml_client.types import Menu, OrderStatus, Conversation, Message
 from app.baml_client.config import set_log_level
-#set_log_level("WARN")
+set_log_level("WARN")
 
 from livekit.agents import (
     AgentSession,
@@ -126,7 +126,7 @@ async def entrypoint(ctx: JobContext):
     # )
 
     llm = google.LLM(
-        model="gemini-2.5-flash-lite",
+        model="gemini-2.5-flash",
         temperature=0.0,
     )
     raw_conversation = []
@@ -209,11 +209,9 @@ async def entrypoint(ctx: JobContext):
                     last_order_status=prev_order_status
                 )
                 restaurant_agent.update_conversation_and_order_status(conversation, order_status)
-                if order_status.is_confirmed:
-                    logger.info(f"🎉 Order confirmed: {order_status}")
-                    #asyncio.create_task(restaurant_agent.finalize_order())
-                else:
-                    print(order_status)
+                if order_status.is_confirmed and order_status.user_name and order_status.user_phone:
+                    logger.info("🎉 Order confirmed: %s", order_status.model_dump_json())
+                    asyncio.create_task(restaurant_agent.finalize_order())
                 prev_order_status = order_status
 
         except Exception as e:
