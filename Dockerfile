@@ -17,8 +17,11 @@ COPY . .
 # Create calls directory for logs
 RUN mkdir -p calls
 
+# Generate BAML client
+RUN baml-cli generate
+
 # Expose port
 EXPOSE 8080
 
-# Run the agent
-CMD ["python", "agent.py", "start"]
+# Run the agent  
+CMD ["python", "run.py", "start"]

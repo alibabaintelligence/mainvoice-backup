@@ -1,7 +1,11 @@
 .env.local
 .venv/
 venv/
+venv
 .DS_Store
 
 /orders
 /calls
+*pycache*
+*.pyc
+*baml_client

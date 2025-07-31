@@ -1,8 +1,45 @@
 {
   "restaurant_name": "Todo Empanadas",
+  "combos" : [
+    {
+      "id": "combo_con_todo",
+      "name": "Combo Con Todo (2 empanadas + papas + refresco)",
+      "price": 139,
+      "description": "Incluye 2 empanadas a elegir, papas gauchas y refresco",
+      "available_modifiers": [
+        "soda"
+      ],
+      "required_components": [
+        {
+          "type": "empanada",
+          "quantity": 2
+        }
+      ]
+    },
+    {
+      "id": "combo_goleador",
+      "name": "Combo Goleador (2 empanadas + ensalada chica + refresco)",
+      "price": 173,
+      "description": "Incluye 2 empanadas a elegir, ensalada gaucha chica y refresco",
+      "available_modifiers": [
+        "soda"
+      ],
+      "required_components": [
+        {
+          "type": "empanada",
+          "quantity": 2
+        },
+        {
+          "type": "soda",
+          "quantity": 1
+        }
+      ]
+    }
+  ],
   "categories": [
     {
       "name": "Ensaladas",
+      "id": "ensaladas",
       "items": [
         {
           "id": "ensalada_gaucha_chica",
@@ -23,6 +60,7 @@
     },
     {
       "name": "Acompañamientos",
+      "id": "acompanamientos",
       "items": [
         {
           "id": "papas_gauchas",
@@ -32,59 +70,12 @@
       ]
     },
     {
-      "name": "Combos",
-      "items": [
-        {
-          "id": "combo_con_todo",
-          "name": "Combo Con Todo (2 empanadas + papas + refresco)",
-          "price": 139,
-          "description": "Incluye 2 empanadas a elegir, papas gauchas y refresco",
-          "available_modifiers": [
-            "soda"
-          ],
-          "required_components": [
-            {
-              "type": "empanada",
-              "quantity": 2
-            },
-            {
-              "type": "soda",
-              "quantity": 1
-            }
-          ]
-        },
-        {
-          "id": "combo_goleador",
-          "name": "Combo Goleador (2 empanadas + ensalada chica + refresco)",
-          "price": 173,
-          "description": "Incluye 2 empanadas a elegir, ensalada gaucha chica y refresco",
-          "available_modifiers": [
-            "soda"
-          ],
-          "required_components": [
-            {
-              "type": "empanada",
-              "quantity": 2
-            },
-            {
-              "type": "soda",
-              "quantity": 1
-            }
-          ]
-        }
-      ]
-    },
-    {
       "name": "Empanadas individuales",
+      "id": "empanada",
       "items": [
         {
           "id": "acelga_con_queso",
           "name": "Acelga con Queso",
-          "price": 54
-        },
-        {
-          "id": "atun_con_queso",
-          "name": "Atún con Queso",
           "price": 54
         },
         {
@@ -123,14 +114,10 @@
           "price": 54
         },
         {
-          "id": "empanada_gobernador",
-          "name": "Empanada Gobernador",
-          "price": 54
-        },
-        {
           "id": "empanada_quesolovers",
           "name": "Empanada Quesolovers",
-          "price": 54
+          "price": 54,
+          "comment": "Elegir al pedir empanada de queso"
         },
         {
           "id": "empapizza",
@@ -161,6 +148,7 @@
     },
     {
       "name": "Postres",
+      "id": "postres",
       "items": [
         {
           "id": "alfajores",
@@ -186,6 +174,7 @@
     },
     {
       "name": "Lasaña",
+      "id": "lasana",
       "items": [
         {
           "id": "lasana",
@@ -196,6 +185,7 @@
     },
     {
       "name": "Empanada Keto",
+      "id": "empanada_keto",
       "items": [
         {
           "id": "empanada_keto",
@@ -205,18 +195,33 @@
       ]
     }
   ],
-  "modifiers": {
-    "soda": {
+  "modifiers": [
+    {
       "name": "Refresco",
-      "options": {
-        "coca_cola": "Coca Cola",
-        "coca_cola_sin_azucar": "Coca Cola Sin Azúcar",
-        "sprite": "Sprite",
-        "fanta_naranja": "Fanta Naranja",
-        "manzana": "Manzana",
-        "agua_mineral": "Agua Mineral",
-        "agua_natural": "Agua Natural"
-      }
+      "id": "soda",
+      "options": [
+        {
+          "id": "coca_cola",
+          "name": "Coca Cola"
+        },
+        {
+          "id": "coca_cola_sin_azucar",
+          "name": "Coca Cola Sin Azúcar"
+        },
+        {
+          "id": "sprite",
+          "name": "Sprite"
+        },
+        {
+          "id": "fanta_naranja",
+          "name": "Fanta Naranja"
+        },
+        {
+          "id": "agua_natural",
+          "name": "Agua Natural"
+        }
+      ],
+      "comment": "No tiene precio unitario, solo se puede pedir en combos"
     }
-  }
+  ]
 }
