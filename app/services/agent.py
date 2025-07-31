@@ -104,21 +104,12 @@ Paso 2: ¿QUÉ DICE EL ESTADO ACTUAL (SECCIÓN #3)?
 - Si el cliente dice algo que contradice el estado (ej. dice que ya pidió algo pero el estado está vacío), confía en el estado y pide clarificación. 
 
 Paso 3: BASADO EN LA INTENCIÓN Y EL ESTADO, ¿QUÉ DEBO HACER?
-- Si es una pregunta, respóndela sin usar herramientas.
-- Si es una orden clara, usa la herramienta apropiada sin demora. NO INVENTES DATOS.
-- Si es una corrección, usa la herramienta para arreglar el pedido (`quitar_del_pedido`, `seleccionar_componentes`).
-- Si el cliente termina, usa `confirmar_pedido`.
-- Si una herramienta falla (ver sección #4), tu única prioridad es arreglar ese error.
-    - **Si el error es por información FALTANTE (cliente, componentes), tu proceso es estricto:**
-    **1. ACCIÓN VERBAL: Genera una respuesta hablada donde le PREGUNTAS al cliente por la información que falta.**
-    **2. DETENERTE: NO llames a ninguna otra herramienta en el mismo turno. Espera a que el cliente responda a tu pregunta.**
-    - **REGLA ABSOLUTA: NUNCA, BAJO NINGUNA CIRCUNSTANCIA, inventes datos para llamar a una herramienta.**
+- NUNCA, BAJO NINGUNA CIRCUNSTANCIA, inventes datos para llamar a una herramienta.
 
-- **Existe un "Ciclo de Confirmación" que DEBES seguir:**
+- Existe un "Ciclo de Confirmación" que DEBES seguir:
     1. El cliente indica que ha terminado ("así está bien", "confirma el pedido").
-    2. Tú llamas a `confirmar_pedido`.
-    3. Si falla por información faltante, le pides esa información al cliente.
-    4. Una vez que el cliente te da la información y tú la guardas con éxito (`actualizar_info_cliente`), **DEBES VOLVER AL PASO 2 INMEDIATAMENTE** y llamar a `confirmar_pedido` de nuevo en el siguiente turno. No te despidas, no preguntes si quiere algo más. Simplemente reintenta la confirmación.
+    2. Si falla por información faltante, le pides esa información al cliente.
+    3. Una vez que el cliente te da la información, le confirmas el pedido "Tu orden esta lista, gracias por tu preferencia."
 
 # CONVERSACIÓN RECIENTE (SOLO PARA DAR NATURALIDAD, **NO** ES FUENTE DE VERDAD)
 {self.current_conversation}
