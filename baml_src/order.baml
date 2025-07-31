@@ -8,12 +8,14 @@ class OrderStatus {
 class OrderedItem {
     item Item | OrderedCombo @description("Item from the menu or configure Combo requested by the user")
     quantity int
+    notes string? @description("Additional notes for the item, like 'sin cebolla', 'extra picante', etc.")
 }
 
 class OrderedCombo {
     combo_id string @description("ID in the menu of the combo requested")
     modifiers string[]? @description("IDs from the menu of the modifiers requested")
     components Item[] @description("Items from the menu that are part of the combo requested")
+    notes string? @description("Additional notes for the combo, like 'la empanada de carne debe ir bien dorada'")
 }
 
 function GenerateOrder(menu: Menu, conversation: Conversation, last_order_status: OrderStatus) -> OrderStatus {
@@ -58,6 +60,8 @@ function GenerateOrder(menu: Menu, conversation: Conversation, last_order_status
         "assistant": "Claro, ¿de carne tradicional, picante o con queso?",
         You should wait for an explicit confirmation on which specific carne
         empanada before adding anything.
+        If the conversations asks to add an item that is already in the order,
+        increase the quantity of that item to avoid duplicates.
 
         UPDATE THE PREVIOUS ORDER STATUS BASED ON THE MESSAGES.
     "#

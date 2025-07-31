@@ -208,7 +208,12 @@ async def entrypoint(ctx: JobContext):
                     conversation=conversation,
                     last_order_status=prev_order_status
                 )
-                print(order_status)
+                restaurant_agent.update_conversation_and_order_status(conversation, order_status)
+                if order_status.is_confirmed:
+                    logger.info(f"🎉 Order confirmed: {order_status}")
+                    #asyncio.create_task(restaurant_agent.finalize_order())
+                else:
+                    print(order_status)
                 prev_order_status = order_status
 
         except Exception as e:
@@ -240,13 +245,13 @@ async def entrypoint(ctx: JobContext):
             BuiltinAudioClip.OFFICE_AMBIENCE, 
             volume=BACKGROUND_AUDIO_CONFIG["ambient_volume"]
         ),
-        thinking_sound=[
-            AudioConfig(
-                BuiltinAudioClip.KEYBOARD_TYPING, 
-                volume=BACKGROUND_AUDIO_CONFIG["thinking_volume"]
-            ),
-            # AudioConfig(BuiltinAudioClip.KEYBOARD_TYPING2, volume=0.7),
-        ],
+        #thinking_sound=[
+        #    AudioConfig(
+        #        BuiltinAudioClip.KEYBOARD_TYPING, 
+        #        volume=BACKGROUND_AUDIO_CONFIG["thinking_volume"]
+        #    ),
+        #    # AudioConfig(BuiltinAudioClip.KEYBOARD_TYPING2, volume=0.7),
+        #],
         stream_timeout_ms=BACKGROUND_AUDIO_CONFIG["stream_timeout_ms"],
     )
     await background_audio.start(room=ctx.room, agent_session=session)
