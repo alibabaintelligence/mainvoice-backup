@@ -82,6 +82,15 @@ El cliente NO debe sospechar que eres IA - sé completamente natural.
             for item in category.items:
                 instructions += f"- {item.name}\n"
 
+        instructions += "\n\n COMBOS DISPONIBLES"
+        if self.menu_data.combos:
+            for combo in self.menu_data.combos:
+                instructions += f"\n# {combo.name}\n"
+                instructions += f"- {combo.description}\n"
+                instructions += f"- {combo.price}\n"
+                instructions += f"- {combo.available_modifiers}\n"
+                instructions += f"- {combo.required_components}\n"
+
         instructions += "\n\n# MODIFICADORES DISPONIBLES (Para combos)\n"
         if self.menu_data.modifiers:
             soda_options = self.menu_data.modifiers[0].options

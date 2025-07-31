@@ -49,7 +49,7 @@ class ModifierOption {
 }
 
 function GetMenu(menu: string) -> Menu {
-    client GEMINI_FLASH_LITE_2_5
+    client GEMINI_FLASH_2_5 
     prompt #"
         Translate the input menu to this format:
         {{ ctx.output_format }}

@@ -5,8 +5,10 @@ import logging
 import time
 from pathlib import Path
 from datetime import datetime
-from ..baml_client.async_client import b
-from ..baml_client.types import Menu
+from ..baml_client.sync_client import b
+from ..baml_client.types import Menu, OrderStatus, Conversation, Message
+from app.baml_client.config import set_log_level
+#set_log_level("WARN")
 
 from livekit.agents import (
     AgentSession,
@@ -124,8 +126,12 @@ async def entrypoint(ctx: JobContext):
     # )
 
     llm = google.LLM(
-        model="gemini-2.5-flash",
+        model="gemini-2.5-flash-lite",
         temperature=0.0,
+    )
+    raw_conversation = []
+    prev_order_status = OrderStatus(
+        is_confirmed=False
     )
 
     # llm = openai.LLM(
@@ -178,6 +184,7 @@ async def entrypoint(ctx: JobContext):
     # Add event listener for conversation tracking
     def on_conversation_item_added(event):
         """Called when a conversation item is added to the chat history."""
+        nonlocal prev_order_status
         try:
             # Get the role (user or assistant)
             role = event.item.role
@@ -186,6 +193,9 @@ async def entrypoint(ctx: JobContext):
             text_content = event.item.text_content
 
             # Log based on role
+            new_message = Message(role=str(role), content=str(text_content))
+            raw_conversation.append(new_message)
+            conversation = Conversation(messages=raw_conversation)
             if role == "user":
                 logger.info(f"🎤 User said: {text_content}")
                 restaurant_agent.log_conversation_turn("user", text_content)
@@ -193,6 +203,13 @@ async def entrypoint(ctx: JobContext):
                 logger.info(f"🤖 Assistant said: {text_content}")
                 logger.info(restaurant_agent.call_state.get_summary())
                 restaurant_agent.log_conversation_turn("assistant", text_content)
+                order_status = b.GenerateOrder(
+                    menu=menu_data,
+                    conversation=conversation,
+                    last_order_status=prev_order_status
+                )
+                print(order_status)
+                prev_order_status = order_status
 
         except Exception as e:
             logger.debug(f"Error processing conversation item: {e}")
