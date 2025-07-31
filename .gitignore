@@ -9,3 +9,4 @@ venv
 *pycache*
 *.pyc
 *baml_client
+baml_client/
