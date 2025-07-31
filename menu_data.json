@@ -38,6 +38,23 @@
   ],
   "categories": [
     {
+      "name": "Combos",
+      "id": "combos",
+      "comment": "Categoria temporal para facilitar validacion, NO son diferentes a los combos listados en la seccion de combos arriba, NO duplicar combos, comparten ID",
+      "items": [
+        {
+          "id": "combo_con_todo",
+          "name": "Combo Con Todo (2 empanadas + papas + refresco)",
+          "price": 139
+        },
+        {
+          "id": "combo_goleador",
+          "name": "Combo Goleador (2 empanadas + ensalada chica + refresco)",
+          "price": 173
+        }
+      ]
+    },
+    {
       "name": "Ensaladas",
       "id": "ensaladas",
       "items": [
