@@ -133,6 +133,7 @@ async def entrypoint(ctx: JobContext):
     prev_order_status = OrderStatus(
         is_confirmed=False
     )
+    order_finalized = False  # Track if order has been finalized to prevent duplicates
 
     # llm = openai.LLM(
     #     model="gpt-4o-mini",
@@ -184,7 +185,7 @@ async def entrypoint(ctx: JobContext):
     # Add event listener for conversation tracking
     def on_conversation_item_added(event):
         """Called when a conversation item is added to the chat history."""
-        nonlocal prev_order_status
+        nonlocal prev_order_status, order_finalized
         try:
             # Get the role (user or assistant)
             role = event.item.role
@@ -210,9 +211,21 @@ async def entrypoint(ctx: JobContext):
                 )
                 restaurant_agent.update_conversation_and_order_status(conversation, order_status)
                 if order_status.is_confirmed and order_status.user_name and order_status.user_phone:
-                    logger.info("🎉 Order confirmed: %s", order_status.model_dump_json())
-                    asyncio.create_task(restaurant_agent.finalize_order())
-                prev_order_status = order_status
+                    if not order_finalized:
+                        logger.info("🎉 Order confirmed: %s", order_status.model_dump_json())
+                        asyncio.create_task(restaurant_agent.finalize_order())
+                        order_finalized = True  # Mark order as finalized to prevent duplicates
+                        # Reset order to empty state after confirmation
+                        prev_order_status = OrderStatus(
+                            is_confirmed=False,
+                            user_name=order_status.user_name,  # Keep user info for context
+                            user_phone=order_status.user_phone
+                        )
+                    else:
+                        logger.warning("⚠️ Attempted to confirm order again but it was already finalized. Ignoring duplicate confirmation.")
+                        prev_order_status = order_status
+                else:
+                    prev_order_status = order_status
 
         except Exception as e:
             logger.debug(f"Error processing conversation item: {e}")
