@@ -164,7 +164,7 @@ SOLO RESPONDE CON EL JSON, NO COMENTARIOS NI NADA MÁS, YA QUE SERÁ PROCESADO D
                 "items_count": sum(item["quantity"] for item in final_items),
             },
             "status": "pending",
-            "order_type": "pickup",
+            "order_type": "2",
             "notes": "",
         }
         logger.info(
@@ -186,15 +186,3 @@ SOLO RESPONDE CON EL JSON, NO COMENTARIOS NI NADA MÁS, YA QUE SERÁ PROCESADO D
 
     def _format_order_for_validation(self, order_status: OrderStatus) -> str:
         return order_status.model_dump_json()
-        order_str = f"Cliente: {order_status.user_name or 'No proporcionado'}\nPedido:\n"
-        if not order_status.items:
-            order_str += "(El pedido está vacío)"
-        for item in call_state.items:
-            order_str += f"- {item.quantity}x {item.name}"
-            if item.is_combo and item.combo_components:
-                components_desc = [comp.name for comp in item.combo_components]
-                order_str += f" (con {', '.join(components_desc)})"
-            elif item.description and item.description != "sin peticiones especiales":
-                order_str += f" ({item.description})"
-            order_str += "\n"
-        return order_str 
