@@ -262,7 +262,7 @@ async def entrypoint(ctx: JobContext):
     )
 
     # Add background audio for realistic sound
-    bg_audio_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "bg_noise.mp3")
+    bg_audio_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "bg_noise2.mp3")
     logger.info(f"🎵 Loading background audio from: {bg_audio_path}")
     
     if not os.path.exists(bg_audio_path):

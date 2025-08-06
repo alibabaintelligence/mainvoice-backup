@@ -65,7 +65,7 @@ AGENT_SESSION_CONFIG = {
 # Background Audio Configuration
 BACKGROUND_AUDIO_CONFIG = {
     "stream_timeout_ms": 10000,  # Increased from 3000ms to 10000ms
-    "ambient_volume": 1.0,
+    "ambient_volume": 0.5,
     "thinking_volume": 0.5,
 }
 
