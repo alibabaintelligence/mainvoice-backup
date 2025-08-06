@@ -52,17 +52,24 @@ async def entrypoint(ctx: JobContext):
     call_id = ctx.room.name.split("-")[-1]  # Extract short ID for logging
     logger.info(f"📞 NEW SESSION [{call_id}]")
 
-    # Load menu data
-    menu_path = Path(__file__).parent.parent.parent / "menu_data.json"
+    # Load menu data - OPTION 1: Use pre-parsed data (recommended)
     try:
-        with open(menu_path, "r") as f:
-            temp_menu_data = json.load(f)
-            temp_menu_data_str = json.dumps(temp_menu_data)
-            menu_data = b.parse.GetMenu(temp_menu_data_str)
-        logger.info("Loaded menu for %s", menu_data.restaurant_name)
-    except Exception as e:
-        logger.error("Failed to load menu data: %s", e)
-        return
+        # Import the pre-parsed menu data instead of parsing every time
+        from parsed_menu_data import menu_data
+        logger.info("Loaded pre-parsed menu for %s", menu_data.restaurant_name)
+    except ImportError:
+        # Fallback: Parse menu data from JSON (original method)
+        logger.info("Pre-parsed menu not found, falling back to JSON parsing")
+        menu_path = Path(__file__).parent.parent.parent / "menu_data.json"
+        try:
+            with open(menu_path, "r") as f:
+                temp_menu_data = json.load(f)
+                temp_menu_data_str = json.dumps(temp_menu_data)
+                menu_data = b.parse.GetMenu(temp_menu_data_str)
+            logger.info("Loaded menu for %s", menu_data.restaurant_name)
+        except Exception as e:
+            logger.error("Failed to load menu data: %s", e)
+            return
 
     # Initialize components
     call_state = CallState()

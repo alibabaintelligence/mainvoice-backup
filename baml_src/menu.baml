@@ -4,7 +4,7 @@ class Menu {
     combos Combo[]?
     modifiers Modifier[]?
     @@description(#"
-        Given ambiguity in decison, the comment fields clarify when to choose the item
+        Given ambiguity in decision, the comment fields clarify when to choose the item
     "#)
 }
 
@@ -12,14 +12,14 @@ class Category {
     name string
     id string
     items Item[]
-    comment string? @description("Given ambiguity in decison, the comment can clarify when to choose the item")
+    comment string? @description("Given ambiguity in decision, the comment can clarify when to choose the item")
 }
 
 class Item {
     id string
     name string
     price float
-    comment string? @description("Given ambiguity in decison, this comment can clarify when to choose the item")
+    comment string? @description("Given ambiguity in decision, this comment can clarify when to choose the item")
 }
 
 class Combo {
