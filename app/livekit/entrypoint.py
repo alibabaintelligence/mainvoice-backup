@@ -8,6 +8,7 @@ from datetime import datetime
 from ..baml_client.sync_client import b
 from ..baml_client.types import Menu, OrderStatus, Conversation, Message
 from app.baml_client.config import set_log_level
+
 set_log_level("WARN")
 
 from livekit.agents import (
@@ -130,9 +131,7 @@ async def entrypoint(ctx: JobContext):
         temperature=0.0,
     )
     raw_conversation = []
-    prev_order_status = OrderStatus(
-        is_confirmed=False
-    )
+    prev_order_status = OrderStatus(is_confirmed=False)
     order_finalized = False  # Track if order has been finalized to prevent duplicates
 
     # llm = openai.LLM(
@@ -207,22 +206,34 @@ async def entrypoint(ctx: JobContext):
                 order_status = b.GenerateOrder(
                     menu=menu_data,
                     conversation=conversation,
-                    last_order_status=prev_order_status
+                    last_order_status=prev_order_status,
                 )
-                restaurant_agent.update_conversation_and_order_status(conversation, order_status)
-                if order_status.is_confirmed and order_status.user_name and order_status.user_phone:
+                restaurant_agent.update_conversation_and_order_status(
+                    conversation, order_status
+                )
+                if (
+                    order_status.is_confirmed
+                    and order_status.user_name
+                    and order_status.user_phone
+                ):
                     if not order_finalized:
-                        logger.info("🎉 Order confirmed: %s", order_status.model_dump_json())
+                        logger.info(
+                            "🎉 Order confirmed: %s", order_status.model_dump_json()
+                        )
                         asyncio.create_task(restaurant_agent.finalize_order())
-                        order_finalized = True  # Mark order as finalized to prevent duplicates
+                        order_finalized = (
+                            True  # Mark order as finalized to prevent duplicates
+                        )
                         # Reset order to empty state after confirmation
                         prev_order_status = OrderStatus(
                             is_confirmed=False,
                             user_name=order_status.user_name,  # Keep user info for context
-                            user_phone=order_status.user_phone
+                            user_phone=order_status.user_phone,
                         )
                     else:
-                        logger.warning("⚠️ Attempted to confirm order again but it was already finalized. Ignoring duplicate confirmation.")
+                        logger.warning(
+                            "⚠️ Attempted to confirm order again but it was already finalized. Ignoring duplicate confirmation."
+                        )
                         prev_order_status = order_status
                 else:
                     prev_order_status = order_status
@@ -251,21 +262,35 @@ async def entrypoint(ctx: JobContext):
     )
 
     # Add background audio for realistic sound
-    background_audio = BackgroundAudioPlayer(
-        ambient_sound=AudioConfig(
-            BuiltinAudioClip.OFFICE_AMBIENCE, 
-            volume=BACKGROUND_AUDIO_CONFIG["ambient_volume"]
-        ),
-        #thinking_sound=[
-        #    AudioConfig(
-        #        BuiltinAudioClip.KEYBOARD_TYPING, 
-        #        volume=BACKGROUND_AUDIO_CONFIG["thinking_volume"]
-        #    ),
-        #    # AudioConfig(BuiltinAudioClip.KEYBOARD_TYPING2, volume=0.7),
-        #],
-        stream_timeout_ms=BACKGROUND_AUDIO_CONFIG["stream_timeout_ms"],
-    )
-    await background_audio.start(room=ctx.room, agent_session=session)
+    bg_audio_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "bg_noise.mp3")
+    logger.info(f"🎵 Loading background audio from: {bg_audio_path}")
+    
+    if not os.path.exists(bg_audio_path):
+        logger.warning(f"⚠️ Background audio file not found at: {bg_audio_path}")
+        # Fallback to builtin ambient sound
+        background_audio = BackgroundAudioPlayer(
+            ambient_sound=AudioConfig(
+                BuiltinAudioClip.OFFICE_AMBIENCE,
+                volume=BACKGROUND_AUDIO_CONFIG["ambient_volume"]
+            ),
+            stream_timeout_ms=BACKGROUND_AUDIO_CONFIG["stream_timeout_ms"],
+        )
+    else:
+        logger.info(f"✅ Background audio file found, size: {os.path.getsize(bg_audio_path)} bytes")
+        background_audio = BackgroundAudioPlayer(
+            ambient_sound=AudioConfig(
+                str(bg_audio_path),
+                volume=BACKGROUND_AUDIO_CONFIG["ambient_volume"],
+            ),
+            stream_timeout_ms=BACKGROUND_AUDIO_CONFIG["stream_timeout_ms"],
+        )
+    
+    try:
+        await background_audio.start(room=ctx.room, agent_session=session)
+        logger.info("🎵 Background audio started successfully")
+    except Exception as e:
+        logger.error(f"❌ Failed to start background audio: {e}")
+        # Continue without background audio
 
     # Wait for the first participant to connect
     participant = await ctx.wait_for_participant()
@@ -317,4 +342,4 @@ def run_livekit_agent():
             entrypoint_fnc=entrypoint,
             prewarm_fnc=prewarm,
         ),
-    ) 
+    )
