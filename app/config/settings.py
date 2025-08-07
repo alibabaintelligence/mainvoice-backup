@@ -65,7 +65,7 @@ AGENT_SESSION_CONFIG = {
 # Background Audio Configuration - Optimized to prevent interruptions
 BACKGROUND_AUDIO_CONFIG = {
     "stream_timeout_ms": 30000,      # Increased from 10000ms to 30000ms for more stability
-    "ambient_volume": 0.3,           # Reduced from 0.5 to 0.3 for less interference
+    "ambient_volume": 0.2,           # Reduced from 0.5 to 0.3 for less interference
     "thinking_volume": 0.2,          # Reduced thinking volume
 }
 
