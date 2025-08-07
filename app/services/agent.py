@@ -261,8 +261,8 @@ SIEMPRE RESPONDE EN LENGUAJE NATURAL Y BREVE, NO AGREGUES PENSAMIENTO
                             "quantity": item.quantity,
                             "description": item.notes,
                         }
-                        for item in self.current_order_status.order_items
-                    ],
+                        for item in (self.current_order_status.order_items or [])
+                    ] if self.current_order_status and self.current_order_status.order_items else [],
                 },
             }
 
@@ -330,15 +330,15 @@ SIEMPRE RESPONDE EN LENGUAJE NATURAL Y BREVE, NO AGREGUES PENSAMIENTO
                     "phone": self.current_order_status.user_phone if self.current_order_status else None,
                 },
                 "final_order": {
-                    "items_count": len(self.current_order_status.order_items) if self.current_order_status else 0,
+                    "items_count": len(self.current_order_status.order_items) if self.current_order_status and self.current_order_status.order_items else 0,
                     "items": [
                         {
                             "name": item.item.model_dump_json(),
                             "quantity": item.quantity,
                             "description": item.notes,
                         }
-                        for item in self.current_order_status.order_items
-                    ],
+                        for item in (self.current_order_status.order_items or [])
+                    ] if self.current_order_status and self.current_order_status.order_items else [],
                 },
                 "conversation": self.call_state.conversation_log,
                 "statistics": {

@@ -47,26 +47,26 @@ API_KEYS = {
     "google": get_api_key("GOOGLE_API_KEY"),
 }
 
-# VAD Configuration
+# VAD Configuration - Optimized for real-time performance
 VAD_CONFIG = {
-    "min_speech_duration": 0.05,  # detecta arranque en 50 ms
-    "min_silence_duration": 0.20,  # sólo 200 ms de silencio para cerrar
-    "activation_threshold": 0.45,  # umbral un poco más sensible
+    "min_speech_duration": 0.1,      # Increased from 0.05 to 0.1 for faster detection
+    "min_silence_duration": 0.3,      # Increased from 0.20 to 0.3 for more stable detection
+    "activation_threshold": 0.5,      # Increased from 0.45 to 0.5 for more precise detection
 }
 
-# Agent Session Configuration
+# Agent Session Configuration - Optimized for better turn-taking
 AGENT_SESSION_CONFIG = {
     "turn_detection": "vad",
     "allow_interruptions": True,
-    "min_endpointing_delay": 0.10,  # prueba 0.05-0.10
-    "max_endpointing_delay": 3.0,
+    "min_endpointing_delay": 0.05,   # Reduced from 0.10 for faster turn-taking
+    "max_endpointing_delay": 2.0,    # Reduced from 3.0 for more responsive conversation
 }
 
-# Background Audio Configuration
+# Background Audio Configuration - Optimized to prevent interruptions
 BACKGROUND_AUDIO_CONFIG = {
-    "stream_timeout_ms": 10000,  # Increased from 3000ms to 10000ms
-    "ambient_volume": 0.5,
-    "thinking_volume": 0.5,
+    "stream_timeout_ms": 30000,      # Increased from 10000ms to 30000ms for more stability
+    "ambient_volume": 0.3,           # Reduced from 0.5 to 0.3 for less interference
+    "thinking_volume": 0.2,          # Reduced thinking volume
 }
 
 # HTTP Server Configuration

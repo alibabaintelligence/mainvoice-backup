@@ -44,7 +44,7 @@ logger = logging.getLogger(__name__)
 
 def prewarm(proc: JobProcess):
     """Prewarm function to initialize components before the agent starts."""
-    proc.userdata["vad"] = silero.VAD.load()
+    proc.userdata["vad"] = silero.VAD.load(**VAD_CONFIG)
 
 
 async def entrypoint(ctx: JobContext):
@@ -171,12 +171,12 @@ async def entrypoint(ctx: JobContext):
     )
 
     # VAD configuration
-    tuned_vad = silero.VAD.load(**VAD_CONFIG)
+    vad: silero.VAD = ctx.proc.userdata["vad"]
 
     # Create agent session with STT-LLM-TTS pipeline
     session = AgentSession(
         turn_detection=AGENT_SESSION_CONFIG["turn_detection"],
-        vad=tuned_vad,
+        vad=vad,
         stt=stt,
         llm=llm,
         tts=tts,
@@ -191,62 +191,72 @@ async def entrypoint(ctx: JobContext):
     # Add event listener for conversation tracking
     def on_conversation_item_added(event):
         """Called when a conversation item is added to the chat history."""
-        nonlocal prev_order_status, order_finalized
-        try:
-            # Get the role (user or assistant)
-            role = event.item.role
+        async def process_conversation_item():
+            nonlocal prev_order_status, order_finalized
+            try:
+                # Get the role (user or assistant)
+                role = event.item.role
 
-            # Get the text content
-            text_content = event.item.text_content
+                # Get the text content
+                text_content = event.item.text_content
 
-            # Log based on role
-            new_message = Message(role=str(role), content=str(text_content))
-            raw_conversation.append(new_message)
-            conversation = Conversation(messages=raw_conversation)
-            if role == "user":
-                logger.info(f"🎤 User said: {text_content}")
-                restaurant_agent.log_conversation_turn("user", text_content)
-            elif role == "assistant":
-                logger.info(f"🤖 Assistant said: {text_content}")
-                logger.info(restaurant_agent.call_state.get_summary())
-                restaurant_agent.log_conversation_turn("assistant", text_content)
-                order_status = b.GenerateOrder(
-                    menu=menu_data,
-                    conversation=conversation,
-                    last_order_status=prev_order_status,
-                )
-                restaurant_agent.update_conversation_and_order_status(
-                    conversation, order_status
-                )
-                if (
-                    order_status.is_confirmed
-                    and order_status.user_name
-                    and order_status.user_phone
-                ):
-                    if not order_finalized:
-                        logger.info(
-                            "🎉 Order confirmed: %s", order_status.model_dump_json()
-                        )
-                        asyncio.create_task(restaurant_agent.finalize_order())
-                        order_finalized = (
-                            True  # Mark order as finalized to prevent duplicates
-                        )
-                        # Reset order to empty state after confirmation
-                        prev_order_status = OrderStatus(
-                            is_confirmed=False,
-                            user_name=order_status.user_name,  # Keep user info for context
-                            user_phone=order_status.user_phone,
-                        )
+                # Log based on role
+                new_message = Message(role=str(role), content=str(text_content))
+                raw_conversation.append(new_message)
+                conversation = Conversation(messages=raw_conversation)
+                if role == "user":
+                    logger.info(f"🎤 User said: {text_content}")
+                    restaurant_agent.log_conversation_turn("user", text_content)
+                elif role == "assistant":
+                    # # LiveKit classes and tools logs
+                    # logger.info(restaurant_agent.call_state.get_summary())
+                    logger.info(f"🤖 Assistant said: {text_content}")
+                    restaurant_agent.log_conversation_turn("assistant", text_content)
+                    
+                    # Run BAML in background to avoid blocking audio
+                    order_status = await asyncio.to_thread(
+                        b.GenerateOrder,
+                        menu=menu_data,
+                        conversation=conversation,
+                        last_order_status=prev_order_status,
+                    )
+                    restaurant_agent.update_conversation_and_order_status(
+                        conversation, order_status
+                    )
+
+                    logger.info(f"📋 BAML Order Status: {order_status.model_dump_json()}")
+                    
+                    if (
+                        order_status.is_confirmed
+                        and order_status.user_name
+                        and order_status.user_phone
+                    ):
+                        if not order_finalized:
+                            logger.info(
+                                "🎉 Order confirmed: %s", order_status.model_dump_json()
+                            )
+                            asyncio.create_task(restaurant_agent.finalize_order())
+                            order_finalized = True # Mark order as finalized to prevent duplicates
+                            
+                            # Reset order to empty state after confirmation
+                            prev_order_status = OrderStatus(
+                                is_confirmed=False,
+                                user_name=order_status.user_name,
+                                user_phone=order_status.user_phone,
+                            )
+                        else:
+                            logger.warning(
+                                "⚠️ Attempted to confirm order again but it was already finalized. Ignoring duplicate confirmation."
+                            )
+                            prev_order_status = order_status
                     else:
-                        logger.warning(
-                            "⚠️ Attempted to confirm order again but it was already finalized. Ignoring duplicate confirmation."
-                        )
                         prev_order_status = order_status
-                else:
-                    prev_order_status = order_status
 
-        except Exception as e:
-            logger.debug(f"Error processing conversation item: {e}")
+            except Exception as e:
+                logger.debug(f"Error processing conversation item: {e}")
+        
+        # Create task to run async processing
+        asyncio.create_task(process_conversation_item())
 
     def on_session_close(event):
         """Called when the session closes."""
