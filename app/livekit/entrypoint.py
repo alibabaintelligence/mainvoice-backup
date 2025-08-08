@@ -20,6 +20,8 @@ from livekit.agents import (
 )
 from livekit.agents.voice import room_io
 from livekit.agents import BackgroundAudioPlayer, AudioConfig, BuiltinAudioClip
+from livekit.api import LiveKitAPI
+from livekit import api
 from livekit.plugins import (
     deepgram,
     groq,
@@ -32,11 +34,19 @@ from livekit.plugins import (
 from ..models.order import CallState
 from ..services.order_validator import OrderValidator
 from ..services.agent import RestaurantAgent
+from ..services.call_recording import (
+    CallRecordingService,
+    GoogleCloudStorageProvider,
+    AWSS3StorageProvider,
+)
 from ..config.settings import (
     API_KEYS,
     VAD_CONFIG,
     AGENT_SESSION_CONFIG,
     BACKGROUND_AUDIO_CONFIG,
+    CLOUD_STORAGE_CONFIG,
+    RECORDING_CONFIG,
+    LIVEKIT_CONFIG,
 )
 
 logger = logging.getLogger(__name__)
@@ -260,10 +270,106 @@ async def entrypoint(ctx: JobContext):
 
     def on_session_close(event):
         """Called when the session closes."""
-        logger.info(f"Session closing...")
-        # Save conversation log when call ends
-        asyncio.create_task(restaurant_agent.save_conversation_log(call_id))
-        logger.info(f"Call {call_id} ended - conversation saved")
+        async def handle_session_close():
+            logger.info(f"Session closing...")
+            
+            # Save conversation log when call ends
+            await restaurant_agent.save_conversation_log(call_id)
+            logger.info(f"Call {call_id} ended - conversation saved")
+            
+            # Stop recording if it was started
+            if egress_id and RECORDING_CONFIG["enabled"]:
+                logger.info(f"🎙️ Stopping recording for session {call_id}...")
+                livekit_api = None
+                try:
+                    livekit_api = LiveKitAPI(
+                        url=LIVEKIT_CONFIG["url"],
+                        api_key=LIVEKIT_CONFIG["api_key"],
+                        api_secret=LIVEKIT_CONFIG["api_secret"],
+                    )
+                    
+                    logger.info(f"   - Sending stop request for egress ID: {egress_id}")
+                    await livekit_api.egress.stop_egress(api.StopEgressRequest(egress_id=egress_id))
+                    logger.info(f"🛑✅ Recording STOPPED successfully")
+                    
+                except Exception as e:
+                    logger.error(f"❌ Failed to stop recording: {e}")
+                    if "EGRESS_FAILED" in str(e):
+                        logger.info(f"   - Egress had already failed, no need to stop")
+                    else:
+                        logger.error(f"   - Recording may still be running in background")
+                finally:
+                    # Always close the API client
+                    if livekit_api:
+                        await livekit_api.aclose()
+                    
+                # Save recording metadata (only if egress was successfully started)
+                if recording_service and egress_id:
+                    call_duration = restaurant_agent.call_state.conversation_log[-1]["elapsed_time"] if restaurant_agent.call_state.conversation_log else 0
+                    
+                    # Calculate expected file path
+                    from datetime import datetime
+                    recording_format = RECORDING_CONFIG["format"]
+                    file_extension = "ogg" if recording_format == "ogg" else "mp4"
+                    now = datetime.now()
+                    expected_filepath = f"recordings/{now.year}/{now.month:02d}/{now.day:02d}/call_{call_id}_{now.strftime('%H%M%S')}.{file_extension}"
+                    
+                    metadata = {
+                        "session_id": call_id,
+                        "room_name": ctx.room.name,
+                        "restaurant": menu_data.restaurant_name,
+                        "duration": call_duration,
+                        "duration_formatted": f"{int(call_duration//60)}:{int(call_duration%60):02d}",
+                        "customer_name": restaurant_agent.current_order_status.user_name if restaurant_agent.current_order_status else None,
+                        "customer_phone": restaurant_agent.current_order_status.user_phone if restaurant_agent.current_order_status else None,
+                        "egress_id": egress_id,
+                        "storage_provider": CLOUD_STORAGE_CONFIG["provider"],
+                        "bucket": CLOUD_STORAGE_CONFIG["gcs"]["bucket_name"],
+                        "expected_file": expected_filepath,
+                    }
+                    
+                    logger.info(f"📊 📊 📊 RECORDING SUMMARY 📊 📊 📊")
+                    logger.info(f"   📞 Call ID: {call_id}")
+                    logger.info(f"   ⏱️  Duration: {metadata['duration_formatted']}")
+                    logger.info(f"   👤 Customer: {metadata['customer_name'] or 'Unknown'}")
+                    logger.info(f"   🗂️  Egress ID: {egress_id}")
+                    logger.info(f"")
+                    logger.info(f"🎯 🎯 🎯 FILE LOCATION INFO 🎯 🎯 🎯")
+                    logger.info(f"   📦 Bucket: {metadata['bucket']}")
+                    logger.info(f"   📄 Expected file: {expected_filepath}")
+                    logger.info(f"   🌐 Full GCS URL: gs://{metadata['bucket']}/{expected_filepath}")
+                    logger.info(f"")
+                    logger.info(f"⏳ ⏳ ⏳ NEXT STEPS ⏳ ⏳ ⏳")
+                    logger.info(f"   1. Wait 30-60 seconds for LiveKit processing")
+                    logger.info(f"   2. Check GCS bucket: gsutil ls gs://{metadata['bucket']}/recordings/")
+                    logger.info(f"   3. If file missing after 5 min, check LiveKit Dashboard")
+                    logger.info(f"   4. LiveKit Dashboard may be SLOW to update status!")
+                    logger.info(f"")
+                    
+                    # Try to check if file exists (async task to not block)
+                    async def check_file_later():
+                        import asyncio
+                        await asyncio.sleep(30)  # Wait 30 seconds
+                        try:
+                            from google.cloud import storage
+                            client = storage.Client()
+                            bucket = client.bucket(metadata['bucket'])
+                            blob = bucket.blob(expected_filepath)
+                            if blob.exists():
+                                logger.info(f"🎉 🎉 🎉 RECORDING FOUND IN GCS! 🎉 🎉 🎉")
+                                logger.info(f"   📄 File: gs://{metadata['bucket']}/{expected_filepath}")
+                                logger.info(f"   📏 Size: {blob.size} bytes")
+                            else:
+                                logger.warning(f"⚠️ ⚠️ ⚠️ FILE NOT FOUND YET ⚠️ ⚠️ ⚠️")
+                                logger.warning(f"   📄 Expected: gs://{metadata['bucket']}/{expected_filepath}")
+                                logger.warning(f"   ⏰ May still be processing... check again later")
+                        except Exception as e:
+                            logger.error(f"❌ Failed to check GCS: {e}")
+                    
+                    # Start background file check
+                    asyncio.create_task(check_file_later())
+        
+        asyncio.create_task(handle_session_close())
 
     # Use the conversation_item_added event for cleaner tracking
     session.on("conversation_item_added", on_conversation_item_added)
@@ -277,6 +383,132 @@ async def entrypoint(ctx: JobContext):
             noise_cancellation=noise_cancellation.BVCTelephony(),
         ),
     )
+
+    # Initialize recording if enabled
+    egress_id = None
+    recording_service = None
+    
+    if RECORDING_CONFIG["enabled"]:
+        logger.info("🎙️ Recording is ENABLED - Initializing recording service...")
+        try:
+            # Initialize storage provider
+            if CLOUD_STORAGE_CONFIG["provider"] == "gcs":
+                logger.info(f"📦 Connecting to Google Cloud Storage bucket: {CLOUD_STORAGE_CONFIG['gcs']['bucket_name']}")
+                storage_provider = GoogleCloudStorageProvider(
+                    bucket_name=CLOUD_STORAGE_CONFIG["gcs"]["bucket_name"],
+                    credentials_path=CLOUD_STORAGE_CONFIG["gcs"]["credentials_path"]
+                )
+                logger.info("✅ Successfully connected to GCS")
+            elif CLOUD_STORAGE_CONFIG["provider"] == "s3":
+                # storage_provider = AWSS3StorageProvider(
+                #     bucket_name=CLOUD_STORAGE_CONFIG["s3"]["bucket_name"],
+                #     region=CLOUD_STORAGE_CONFIG["s3"]["region"]
+                # )
+                logger.warning("⚠️ AWS S3 not implemented yet, disabling recording")
+                RECORDING_CONFIG["enabled"] = False
+            
+            if RECORDING_CONFIG["enabled"]:
+                recording_service = CallRecordingService(storage_provider)
+                
+                # Start LiveKit Egress recording
+                logger.info("🔌 Connecting to LiveKit Egress service...")
+                livekit_api = LiveKitAPI(
+                    url=LIVEKIT_CONFIG["url"],
+                    api_key=LIVEKIT_CONFIG["api_key"],
+                    api_secret=LIVEKIT_CONFIG["api_secret"],
+                )
+                
+                # Configure room composite recording
+                now = datetime.now()
+                recording_format = RECORDING_CONFIG["format"]
+                file_extension = "ogg" if recording_format == "ogg" else "mp4"
+                filepath = f"recordings/{now.year}/{now.month:02d}/{now.day:02d}/call_{call_id}_{now.strftime('%H%M%S')}.{file_extension}"
+                
+                logger.info(f"📝 Recording configuration:")
+                logger.info(f"   - Room: {ctx.room.name}")
+                logger.info(f"   - Format: {recording_format.upper()} {'(Opus codec)' if recording_format == 'ogg' else '(AAC codec)'}")
+                logger.info(f"   - Path: {filepath}")
+                logger.info(f"   - Storage: {CLOUD_STORAGE_CONFIG['provider'].upper()}")
+                
+                # Select file type based on format
+                if recording_format == "ogg":
+                    file_type = api.EncodedFileType.Value('OGG')
+                else:  # mp4
+                    file_type = api.EncodedFileType.Value('MP4')
+                
+                # Configure file output - try without GCP config first to test basic recording
+                file_output = api.EncodedFileOutput(
+                    filepath=filepath,
+                    file_type=file_type,
+                )
+                
+                # Add GCP upload after creation (if the constructor method doesn't work)
+                if CLOUD_STORAGE_CONFIG["provider"] == "gcs":
+                    try:
+                        gcp_config = api.GCPUpload(bucket=CLOUD_STORAGE_CONFIG["gcs"]["bucket_name"])
+                        
+                        # If credentials path is specified, read and include them
+                        if CLOUD_STORAGE_CONFIG["gcs"]["credentials_path"]:
+                            with open(CLOUD_STORAGE_CONFIG["gcs"]["credentials_path"], 'r') as f:
+                                credentials_json = f.read()
+                            gcp_config.credentials = credentials_json
+                            logger.info(f"📋 Using service account credentials from: {CLOUD_STORAGE_CONFIG['gcs']['credentials_path']}")
+                        else:
+                            logger.warning(f"⚠️ No credentials path specified - LiveKit server must have default GCP credentials")
+                        
+                        file_output.gcp.CopyFrom(gcp_config)
+                        logger.info(f"✅ GCP upload configured for bucket: {CLOUD_STORAGE_CONFIG['gcs']['bucket_name']}")
+                    except Exception as e:
+                        logger.warning(f"⚠️ Failed to configure GCP upload, recording locally only: {e}")
+                        logger.info(f"   File will be saved to LiveKit server storage")
+                
+                # Create egress request
+                req = api.RoomCompositeEgressRequest(
+                    room_name=ctx.room.name,
+                    audio_only=True,
+                    file_outputs=[file_output],
+                )
+                
+                # Start recording
+                logger.info("🚀 Starting LiveKit Egress recording...")
+                logger.info(f"📋 EGRESS REQUEST DETAILS:")
+                logger.info(f"   - Room: {ctx.room.name}")
+                logger.info(f"   - File path: {filepath}")
+                logger.info(f"   - File type: {recording_format.upper()}")
+                logger.info(f"   - GCS bucket: {CLOUD_STORAGE_CONFIG['gcs']['bucket_name']}")
+                logger.info(f"   - Full GCS path: gs://{CLOUD_STORAGE_CONFIG['gcs']['bucket_name']}/{filepath}")
+                logger.info(f"   - Credentials: {'✅ LOADED' if CLOUD_STORAGE_CONFIG['gcs']['credentials_path'] else '❌ NOT SET'}")
+                
+                try:
+                    import time
+                    start_time = time.time()
+                    egress_response = await livekit_api.egress.start_room_composite_egress(req)
+                    end_time = time.time()
+                    egress_id = egress_response.egress_id
+                    
+                    logger.info(f"✅ EGRESS STARTED SUCCESSFULLY!")
+                    logger.info(f"   - Egress ID: {egress_id}")
+                    logger.info(f"   - Request took: {end_time - start_time:.2f}s")
+                    logger.info(f"   - Status: {egress_response.status if hasattr(egress_response, 'status') else 'UNKNOWN'}")
+                    logger.info(f"   - 🎯 EXPECTED FILE LOCATION: gs://{CLOUD_STORAGE_CONFIG['gcs']['bucket_name']}/{filepath}")
+                    logger.info(f"   - 🕐 FILE SHOULD APPEAR IN GCS AFTER CALL ENDS")
+                    
+                except Exception as e:
+                    logger.error(f"❌ FAILED TO START EGRESS: {e}")
+                    logger.error(f"   - Error type: {type(e).__name__}")
+                    logger.error(f"   - Room: {ctx.room.name}")
+                    logger.error(f"   - Bucket: {CLOUD_STORAGE_CONFIG['gcs']['bucket_name']}")
+                    egress_id = None
+                finally:
+                    # Close the API client when done with startup
+                    await livekit_api.aclose()
+                
+        except Exception as e:
+            logger.error(f"❌ Failed to start recording: {e}")
+            logger.error(f"   Recording will be DISABLED for this session")
+            # Continue without recording
+    else:
+        logger.info("🔇 Recording is DISABLED (ENABLE_RECORDING=false)")
 
     # Add background audio for realistic sound
     bg_audio_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "bg_noise2.mp3")
