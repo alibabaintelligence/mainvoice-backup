@@ -74,4 +74,26 @@ HTTP_SERVER_CONFIG = {
     "host": "0.0.0.0",
     "port": 8080,
     "log_level": "info",
+}
+
+# Cloud Storage Configuration
+CLOUD_STORAGE_CONFIG = {
+    "provider": os.getenv("STORAGE_PROVIDER", "gcs"),  # "gcs" or "s3"
+    "gcs": {
+        "bucket_name": os.getenv("GCS_BUCKET_NAME", "riko-call-recordings"),
+        "credentials_path": os.getenv("GOOGLE_APPLICATION_CREDENTIALS"),  # Optional
+    },
+    "s3": {
+        "bucket_name": os.getenv("S3_BUCKET_NAME", "restaurant-call-recordings"),
+        "region": os.getenv("AWS_REGION", "us-east-1"),
+    }
+}
+
+# Recording Configuration
+RECORDING_CONFIG = {
+    "enabled": os.getenv("ENABLE_RECORDING", "false").lower() == "true",
+    "format": os.getenv("RECORDING_FORMAT", "ogg").lower(),  # "ogg" or "mp4" (LiveKit Egress supported formats)
+    "sample_rate": 48000,  # Sample rate in Hz (48kHz recommended for LiveKit)
+    "channels": 1,  # Mono audio for voice calls
+    "cleanup_days": 7,  # Delete local recordings after 7 days
 } 

@@ -1,4 +1,5 @@
 livekit-agents
+livekit-api
 livekit-plugins-openai
 livekit-plugins-rime
 livekit-plugins-deepgram
@@ -17,3 +18,5 @@ uvicorn
 unidecode
 
 baml-py
+google-cloud-storage>=2.10.0
+# boto3>=1.26.0  # Uncomment for AWS S3 support
