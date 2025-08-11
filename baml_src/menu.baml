@@ -1,4 +1,5 @@
 class Menu {
+    restaurant_id string? @description("Stable identifier for the restaurant; falls back to a slug of restaurant_name if unavailable")
     restaurant_name string
     categories Category[]
     combos Combo[]?

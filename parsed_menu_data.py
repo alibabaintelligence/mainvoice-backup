@@ -5,6 +5,7 @@ from app.baml_client.types import Menu, Category, Item, Combo, Component, Modifi
 
 # Parsed menu data from BAML - use this directly instead of parsing
 menu_data = Menu(
+    restaurant_id="todo_empanadas",
     restaurant_name="Todo Empanadas",
     categories=[
         Category(

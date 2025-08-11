@@ -5,6 +5,7 @@ import httpx
 from pathlib import Path
 from datetime import datetime
 from typing import Dict, Any, List, Optional
+import re
 
 from livekit.agents import Agent, function_tool, RunContext
 from livekit.agents.voice import room_io
@@ -13,6 +14,7 @@ from rapidfuzz import process
 from ..models.order import CallState, OrderItem, ComboComponent
 from ..services.menu_matcher import MenuMatcher
 from ..services.order_validator import OrderValidator
+from ..services.messaging_service import MessagingService
 from ..config.settings import WANSOFT_BACKEND_URL
 from ..baml_client.async_client import b
 from ..baml_client.types import Menu, Conversation, OrderStatus
@@ -35,6 +37,7 @@ class RestaurantAgent(Agent):
         self.call_state = call_state
         self.validator = validator
         self.menu_matcher = MenuMatcher(menu_data)
+        self.messaging_service = MessagingService()
 
         # BAML migration: store conversation and order status
         self.current_conversation: Optional[Conversation] = None
@@ -43,6 +46,16 @@ class RestaurantAgent(Agent):
         # Now, build instructions and initialize the parent
         instructions = self._build_instructions()
         super().__init__(instructions=instructions)
+
+    def _get_restaurant_id(self) -> str:
+        """Return a stable restaurant_id; fallback to slugified restaurant_name."""
+        rid = getattr(self.menu_data, "restaurant_id", None)
+        if isinstance(rid, str) and rid.strip():
+            return rid
+        name = getattr(self.menu_data, "restaurant_name", "").lower()
+        # slug: keep a-z0-9, replace others by underscore, collapse repeats
+        slug = re.sub(r"[^a-z0-9]+", "_", name).strip("_")
+        return slug or "restaurant"
 
     def update_conversation_and_order_status(
         self, conversation: Conversation, order_status: OrderStatus
@@ -198,6 +211,36 @@ Responde de manera natural y conversacional como Ana, la cajera mexicana.
 SIEMPRE RESPONDE EN LENGUAJE NATURAL Y BREVE, NO AGREGUES PENSAMIENTO
         """
 
+    # @function_tool
+    async def send_menu_via_whatsapp(self, item_ids: List[str]):
+        """
+        Sends a selection of menu items to the user's WhatsApp.
+
+        Args:
+            item_ids: A list of item IDs to send from the menu.
+        """
+        if not self.current_order_status or not self.current_order_status.user_phone:
+            return "Claro, pero primero necesito tu número de teléfono para enviarte el menú."
+
+        items_to_send = []
+        for item_id in item_ids:
+            # Find the item in the menu data
+            item = next((i for i in self.menu_data.items if i.id == item_id), None)
+            if item:
+                items_to_send.append({"id": item.id, "name": item.name, "price": item.price})
+
+        if not items_to_send:
+            return "No encontré los artículos que mencionaste. ¿Podrías repetirlos?"
+
+        restaurant_id = self._get_restaurant_id()
+        await self.messaging_service.send_menu_options(
+            to_phone_number=self.current_order_status.user_phone,
+            restaurant_id=restaurant_id,
+            items=items_to_send,
+            restaurant_name=self.menu_data.restaurant_name,
+        )
+        return f"Te acabo de enviar los detalles a tu WhatsApp. ¿Qué te gustaría ordenar?"
+
     async def finalize_order(self):
         """
         Finaliza la orden, envía la orden al backend de Wansoft y guarda la orden en un archivo.
@@ -219,8 +262,6 @@ SIEMPRE RESPONDE EN LENGUAJE NATURAL Y BREVE, NO AGREGUES PENSAMIENTO
                 # Log the confirmed order to a JSON file for testing
                 await self._log_confirmed_order(validated_order)
 
-                result = f"Orden confirmada exitosamente - total: ${total:.2f}"
-
                 # Envío al backend de Wansoft
                 try:
                     async with httpx.AsyncClient() as client:
@@ -234,6 +275,16 @@ SIEMPRE RESPONDE EN LENGUAJE NATURAL Y BREVE, NO AGREGUES PENSAMIENTO
                 except Exception as e:
                     logger.error(f"🚨 Error al enviar orden al backend de Wansoft: {e}")
                     return f"Tu orden fue confirmada pero no se pudo enviar al punto de venta, no fue tu culpa no te preocupes, lo arreglaremos."
+
+                # Send confirmed order via messaging service
+                if self.current_order_status and self.current_order_status.user_phone:
+                    restaurant_id = self._get_restaurant_id()
+                    await self.messaging_service.send_confirmed_order(
+                        to_phone_number=self.current_order_status.user_phone,
+                        restaurant_id=restaurant_id,
+                        order_details=validated_order,
+                        restaurant_name=self.menu_data.restaurant_name,
+                    )
 
                 return f"¡Perfecto! Tu orden ha sido confirmada. El total es de ${total:.2f}. ¡Gracias, {self.call_state.user_name}!"
             else:
