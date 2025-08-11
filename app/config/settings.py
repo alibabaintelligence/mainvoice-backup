@@ -6,6 +6,7 @@ load_dotenv(dotenv_path=".env.local")
 
 # Backend configuration
 WANSOFT_BACKEND_URL = "https://todoempanadas-wansoft.fly.dev/crear-orden-wansoft/"
+WHATSAPP_BACKEND_URL = "https://livekit-whatsapp-backend.fly.dev"
 
 # Logging configuration
 LOGGING_CONFIG = {

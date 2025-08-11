@@ -23,11 +23,32 @@ class OrderValidator:
     def __init__(self, menu_data: Menu, groq_api_key: str):
         self.menu_data = menu_data
         self.groq_client = groq_client.Groq(api_key=groq_api_key)
+        # Lookup for single items from categories
         self.item_lookup = {
             item.id: item
             for category in menu_data.categories
             for item in category.items
         }
+        # Lookup for combos by id (if present)
+        try:
+            combos = getattr(menu_data, "combos", None) or []
+        except Exception:
+            combos = []
+        self.combo_lookup = {combo.id: combo for combo in combos}
+
+        # Build category -> item ids lookup for validating combo components
+        self.category_items = {
+            category.id: {item.id for item in category.items}
+            for category in menu_data.categories
+        }
+
+        # Build modifier lookups: modifier_type -> set(option_ids)
+        self.modifier_options = {}
+        try:
+            for modifier in getattr(menu_data, "modifiers", []) or []:
+                self.modifier_options[modifier.id] = {opt.id for opt in modifier.options}
+        except Exception:
+            self.modifier_options = {}
 
     async def validate_order(self, order_status: OrderStatus) -> Dict[str, Any]:
         llm_structured_order = await self._get_structured_order_from_llm(order_status)
@@ -134,13 +155,92 @@ SOLO RESPONDE CON EL JSON, NO COMENTARIOS NI NADA MÁS, YA QUE SERÁ PROCESADO D
         
         for item in llm_order.get("items", []):
             item_id, quantity = item.get("item_id"), item.get("quantity", 1)
-            menu_item_data = self.item_lookup.get(item_id)
+            menu_item_data = self.item_lookup.get(item_id) or self.combo_lookup.get(item_id)
             if not menu_item_data:
                 errors.append(
                     f"El sistema de IA generó un artículo inválido: '{item_id}'"
                 )
                 continue
-            item_price = menu_item_data.price
+            # Both Item and Combo have a price field
+            item_price = getattr(menu_item_data, "price", None)
+            if item_price is None:
+                errors.append(
+                    f"No se pudo determinar el precio del artículo: '{item_id}'"
+                )
+                continue
+
+            # Validate modifiers (string list like ["soda:coca_cola"]) if present
+            modifiers_list = item.get("modifiers", []) or []
+            for mod in modifiers_list:
+                if not isinstance(mod, str) or ":" not in mod:
+                    errors.append(f"Modificador mal formado '{mod}' en artículo '{item_id}'")
+                    continue
+                mod_type, mod_option = mod.split(":", 1)
+                allowed_options = self.modifier_options.get(mod_type)
+                if allowed_options is None:
+                    errors.append(f"Tipo de modificador desconocido '{mod_type}' en '{item_id}'")
+                    continue
+                if mod_option not in allowed_options:
+                    errors.append(f"Opción de modificador inválida '{mod_option}' para '{mod_type}' en '{item_id}'")
+
+            # If combo, validate required components and allowed modifiers
+            if item_id in self.combo_lookup:
+                combo = self.combo_lookup[item_id]
+                required = getattr(combo, "required_components", None) or []
+                components = item.get("combo_components", []) or []
+
+                # Count selections by category for components of type 'empanada'
+                category_counts: Dict[str, int] = {}
+                modifier_counts: Dict[str, int] = {}
+                for comp in components:
+                    if isinstance(comp, dict):
+                        ctype = comp.get("type")
+                        if ctype == "empanada":
+                            emp_id = comp.get("empanada_id")
+                            cat_id = "empanada"
+                            if emp_id and emp_id in self.category_items.get(cat_id, set()):
+                                category_counts[cat_id] = category_counts.get(cat_id, 0) + 1
+                        elif ctype == "modifier":
+                            mtype = comp.get("modifier_type")
+                            mopt = comp.get("modifier_option")
+                            if mtype and mopt:
+                                modifier_counts[mtype] = modifier_counts.get(mtype, 0) + 1
+
+                # Also count top-level modifiers toward modifier requirements
+                for mod in modifiers_list:
+                    if isinstance(mod, str) and ":" in mod:
+                        mtype, _ = mod.split(":", 1)
+                        modifier_counts[mtype] = modifier_counts.get(mtype, 0) + 1
+
+                # Enforce component and modifier requirements
+                for req in required:
+                    req_id = getattr(req, "id", None)
+                    req_qty = getattr(req, "quantity", 0)
+                    if not req_id or req_qty <= 0:
+                        continue
+                    if req_id in self.category_items:
+                        count = category_counts.get(req_id, 0)
+                        if count < req_qty:
+                            errors.append(
+                                f"Faltan componentes requeridos ({req_id}: {count}/{req_qty}) en el combo '{item_id}'"
+                            )
+                    elif req_id in self.modifier_options:
+                        count = modifier_counts.get(req_id, 0)
+                        if count < req_qty:
+                            errors.append(
+                                f"Faltan modificadores requeridos ({req_id}: {count}/{req_qty}) en el combo '{item_id}'"
+                            )
+
+                # Enforce allowed modifier types for the combo
+                allowed_mod_types = set(getattr(combo, "available_modifiers", []) or [])
+                if allowed_mod_types:
+                    for mod in modifiers_list:
+                        if ":" in str(mod):
+                            mtype = str(mod).split(":", 1)[0]
+                            if mtype not in allowed_mod_types:
+                                errors.append(
+                                    f"Modificador '{mtype}' no permitido para el combo '{item_id}'"
+                                )
             line_total = item_price * quantity
             total_price += line_total
             final_item = item.copy()
@@ -178,10 +278,17 @@ SOLO RESPONDE CON EL JSON, NO COMENTARIOS NI NADA MÁS, YA QUE SERÁ PROCESADO D
             menu_str += f"\n# {category.name}\n"
             for item in category.items:
                 menu_str += f"- {item.id}: {item.name}\n"
-        menu_str += "\n# Modificadores de Refresco\n"
-        if self.menu_data.modifiers:
-            for option in self.menu_data.modifiers[0].options:
-                menu_str += f"- soda:{option.id}: {option.name}\n"
+        # Include combos so LLM can use valid combo IDs
+        if getattr(self.menu_data, "combos", None):
+            menu_str += "\n# Combos\n"
+            for combo in self.menu_data.combos:
+                menu_str += f"- {combo.id}: {combo.name}\n"
+        # List all modifiers and options
+        if getattr(self.menu_data, "modifiers", None):
+            menu_str += "\n# Modificadores\n"
+            for modifier in self.menu_data.modifiers:
+                for option in modifier.options:
+                    menu_str += f"- {modifier.id}:{option.id}: {option.name}\n"
         return menu_str
 
     def _format_order_for_validation(self, order_status: OrderStatus) -> str:
