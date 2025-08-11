@@ -7,6 +7,7 @@ from datetime import datetime
 from typing import Dict, Any, List, Optional
 
 from livekit.agents import Agent, function_tool, RunContext
+from livekit.agents.voice import room_io
 from rapidfuzz import process
 
 from ..models.order import CallState, OrderItem, ComboComponent
@@ -34,7 +35,7 @@ class RestaurantAgent(Agent):
         self.call_state = call_state
         self.validator = validator
         self.menu_matcher = MenuMatcher(menu_data)
-        
+
         # BAML migration: store conversation and order status
         self.current_conversation: Optional[Conversation] = None
         self.current_order_status: Optional[OrderStatus] = None
@@ -44,9 +45,7 @@ class RestaurantAgent(Agent):
         super().__init__(instructions=instructions)
 
     def update_conversation_and_order_status(
-        self,
-        conversation: Conversation,
-        order_status: OrderStatus
+        self, conversation: Conversation, order_status: OrderStatus
     ) -> None:
         """
         Save the current conversation and order status for BAML processing.
@@ -167,6 +166,20 @@ Cuando el cliente quiere confirmar el pedido, si ya cuenta con:
 - La informacion del cliente
 Ya le puede dar un mensaje de confirmacion "Tu orden ya se mandó a la comanda, gracias por tu preferencia."
 
+## TRANSFERIR LA LLAMADA - MÁXIMA PRIORIDAD
+IMPORTANTE: Si el cliente menciona que quiere transferir la llamada, o hablar con un humano
+
+**RESPONDE INMEDIATAMENTE CON EXACTAMENTE ESTO:**
+"Un momento, te comunico con un humano."
+
+**NO HAGAS NADA MÁS:**
+- NO preguntes por qué
+- NO ofrezcas ayuda
+- NO digas que puedes ayudar
+- NO hagas preguntas adicionales
+
+**ESTA ES LA RESPUESTA MÁS IMPORTANTE Y TIENE PRIORIDAD SOBRE TODO LO DEMÁS.**
+
 # EJEMPLOS DE USO DE HERRAMIENTAS:
 - Cliente: "Quiero un Combo Goleador"
     - "Empecemos con las selecciones de tu combo."
@@ -190,7 +203,9 @@ SIEMPRE RESPONDE EN LENGUAJE NATURAL Y BREVE, NO AGREGUES PENSAMIENTO
         Finaliza la orden, envía la orden al backend de Wansoft y guarda la orden en un archivo.
         """
         try:
-            validation_result = await self.validator.validate_order(self.current_order_status)
+            validation_result = await self.validator.validate_order(
+                self.current_order_status
+            )
             logger.info(f"[CONFIRMATION] 📝 Validation result: {validation_result}")
 
             if validation_result["valid"]:
@@ -253,16 +268,29 @@ SIEMPRE RESPONDE EN LENGUAJE NATURAL Y BREVE, NO AGREGUES PENSAMIENTO
                 "restaurant": self.menu_data.restaurant_name,
                 "order": validated_order,
                 "call_state": {
-                    "user_name": self.current_order_status.user_name if self.current_order_status else None,
-                    "user_phone": self.current_order_status.user_phone if self.current_order_status else None,
-                    "raw_items": [
-                        {
-                            "name": item.item.model_dump_json(),
-                            "quantity": item.quantity,
-                            "description": item.notes,
-                        }
-                        for item in (self.current_order_status.order_items or [])
-                    ] if self.current_order_status and self.current_order_status.order_items else [],
+                    "user_name": (
+                        self.current_order_status.user_name
+                        if self.current_order_status
+                        else None
+                    ),
+                    "user_phone": (
+                        self.current_order_status.user_phone
+                        if self.current_order_status
+                        else None
+                    ),
+                    "raw_items": (
+                        [
+                            {
+                                "name": item.item.model_dump_json(),
+                                "quantity": item.quantity,
+                                "description": item.notes,
+                            }
+                            for item in (self.current_order_status.order_items or [])
+                        ]
+                        if self.current_order_status
+                        and self.current_order_status.order_items
+                        else []
+                    ),
                 },
             }
 
@@ -326,19 +354,37 @@ SIEMPRE RESPONDE EN LENGUAJE NATURAL Y BREVE, NO AGREGUES PENSAMIENTO
                 "call_end_time": datetime.now().isoformat(),
                 "call_duration_seconds": call_duration,
                 "customer_info": {
-                    "name": self.current_order_status.user_name if self.current_order_status else None,
-                    "phone": self.current_order_status.user_phone if self.current_order_status else None,
+                    "name": (
+                        self.current_order_status.user_name
+                        if self.current_order_status
+                        else None
+                    ),
+                    "phone": (
+                        self.current_order_status.user_phone
+                        if self.current_order_status
+                        else None
+                    ),
                 },
                 "final_order": {
-                    "items_count": len(self.current_order_status.order_items) if self.current_order_status and self.current_order_status.order_items else 0,
-                    "items": [
-                        {
-                            "name": item.item.model_dump_json(),
-                            "quantity": item.quantity,
-                            "description": item.notes,
-                        }
-                        for item in (self.current_order_status.order_items or [])
-                    ] if self.current_order_status and self.current_order_status.order_items else [],
+                    "items_count": (
+                        len(self.current_order_status.order_items)
+                        if self.current_order_status
+                        and self.current_order_status.order_items
+                        else 0
+                    ),
+                    "items": (
+                        [
+                            {
+                                "name": item.item.model_dump_json(),
+                                "quantity": item.quantity,
+                                "description": item.notes,
+                            }
+                            for item in (self.current_order_status.order_items or [])
+                        ]
+                        if self.current_order_status
+                        and self.current_order_status.order_items
+                        else []
+                    ),
                 },
                 "conversation": self.call_state.conversation_log,
                 "statistics": {
@@ -372,4 +418,129 @@ SIEMPRE RESPONDE EN LENGUAJE NATURAL Y BREVE, NO AGREGUES PENSAMIENTO
         except Exception as e:
             logger.error(
                 f"[CONVERSATION LOG ERROR] 💀 Failed to save conversation: {e}"
-            ) 
+            )
+
+    async def transfer_call(
+        self,
+        reason: str,
+        message_to_customer: str = "Un momento, te comunico con quien puede ayudarte mejor.",
+        transfer_to: str = None
+    ):
+        """
+        Transfer the call to a human agent when the customer requests it or escalation is needed.
+        Note: This is NOT a @function_tool - it's called directly by Python code after BAML detection.
+
+        Args:
+            reason: The reason for the transfer (user_request, complaint, information_request, etc.)
+            message_to_customer: Message to tell the customer before transfer
+            transfer_to: Phone number to transfer to (format: tel:+1234567890)
+        """
+        logger.info(f"🔄 CALL TRANSFER REQUESTED - Reason: {reason}")
+        logger.info(f"🔄 Transfer message: {message_to_customer}")
+
+        # Log the transfer request
+        self.log_conversation_turn("system", f"TRANSFER_REQUEST: {reason}")
+
+        # Get transfer number from environment or use default
+        if not transfer_to:
+            import os
+            transfer_to = os.getenv("TRANSFER_PHONE_NUMBER", "+528342870544")
+            logger.info(f"📞 Using transfer number from env: {transfer_to}")
+
+        try:
+            from livekit import api, rtc
+            from livekit.api import LiveKitAPI
+            from livekit.agents import get_job_context
+            from ..config.settings import LIVEKIT_CONFIG
+
+            # Get job context (preferred method)
+            ctx = get_job_context()
+            if ctx is None:
+                logger.error("❌ No job context available for transfer")
+                return f"{message_to_customer} Hay un problema técnico con la transferencia."
+
+            # Find the SIP participant automatically
+            sip_participant_identity = None
+            try:
+                response = await ctx.api.room.list_participants(
+                    api.ListParticipantsRequest(room=ctx.room.name)
+                )
+                
+                for p in response.participants:
+                    if p.kind == rtc.ParticipantKind.PARTICIPANT_KIND_SIP:
+                        sip_participant_identity = p.identity
+                        logger.info(f"📱 Found SIP participant: {sip_participant_identity}")
+                        break
+                
+                if not sip_participant_identity:
+                    logger.error("❌ No SIP participant found in room")
+                    # For web clients, provide manual transfer number
+                    transfer_number = transfer_to.replace("tel:", "")
+                    formatted_number = " ".join(transfer_number.replace("+52", ""))
+                    return f"Como estás en una sesión web, no puedo transferirte directamente. Por favor llama al {formatted_number} para hablar con un supervisor."
+                    
+            except Exception as e:
+                logger.error(f"❌ Error finding SIP participant: {e}")
+                return f"{message_to_customer} Hay un problema técnico con la transferencia."
+
+            logger.info(f"📋 Transfer request details:")
+            logger.info(f"   - SIP Participant: {sip_participant_identity}")
+            logger.info(f"   - Room: {ctx.room.name}")
+            logger.info(f"   - Transfer to: {transfer_to}")
+
+            # Execute transfer using JobContext API
+            logger.info(f"🔄 Executing transfer with params:")
+            logger.info(f"   - room_name: {ctx.room.name}")
+            logger.info(f"   - participant_identity: {sip_participant_identity}")
+            logger.info(f"   - transfer_to: {transfer_to}")
+            logger.info(f"   - transfer_to (raw): {repr(transfer_to)}")
+            
+            await ctx.api.sip.transfer_sip_participant(
+                api.TransferSIPParticipantRequest(
+                    room_name=ctx.room.name,
+                    participant_identity=sip_participant_identity,
+                    transfer_to=transfer_to,
+                    play_dialtone=True,
+                )
+            )
+            
+            logger.info(f"✅ TRANSFER SUCCESSFUL to {transfer_to}")
+            
+            return f"{message_to_customer} Te estoy transfiriendo ahora."
+            
+        except Exception as e:
+            error_msg = str(e)
+            logger.error(f"❌ Transfer failed: {e}")
+            logger.error(f"   Error type: {type(e).__name__}")
+            
+            # Check if this is a non-SIP participant
+            if "no SIP session" in error_msg:
+                logger.warning("⚠️ Transfer only works for SIP/phone participants")
+                logger.info("📱 This appears to be a web/SDK client, not a phone call")
+                
+                # For web clients, we can't do a real transfer
+                # Instead, provide the transfer number to call directly
+                transfer_number = transfer_to.replace("tel:", "")
+                logger.info(f"📞 Providing direct number for manual transfer: {transfer_number}")
+                
+                # Format number with spaces for better TTS reading
+                # Convert +528342870544 to "+5 2 8 3 4 2 8 7 0 5 4 4"
+                formatted_number = " ".join(transfer_number.replace("+52", ""))
+                
+                # Log context
+                logger.info("📋 Transfer context (web client):")
+                logger.info(f"   - Customer: {self.current_order_status.user_name if self.current_order_status else 'Unknown'}")
+                logger.info(f"   - Order items: {len(self.current_order_status.order_items) if self.current_order_status and self.current_order_status.order_items else 0}")
+                logger.info(f"   - Transfer reason: {reason}")
+                logger.info(f"   - Transfer to: {transfer_to} -> formatted: {formatted_number}")
+                
+                return f"Como estás en una sesión web, no puedo transferirte directamente. Por favor llama al {formatted_number} para hablar con un supervisor."
+            
+            # Log context for other errors
+            logger.info("📋 Transfer context:")
+            logger.info(f"   - Customer: {self.current_order_status.user_name if self.current_order_status else 'Unknown'}")
+            logger.info(f"   - Phone: {self.current_order_status.user_phone if self.current_order_status else 'Unknown'}")
+            logger.info(f"   - Current Order: {len(self.current_order_status.order_items) if self.current_order_status and self.current_order_status.order_items else 0} items")
+            logger.info(f"   - Reason: {reason}")
+
+            return f"{message_to_customer} Hay un problema técnico, por favor intenta más tarde."

@@ -84,6 +84,7 @@ async def entrypoint(ctx: JobContext):
     # Initialize components
     call_state = CallState()
     call_state.call_start_time = datetime.now()  # Track when the call started
+    call_state.room_name = ctx.room.name  # Store room name for transfers
     validator = OrderValidator(menu_data, API_KEYS["groq"])
     restaurant_agent = RestaurantAgent(menu_data, call_state, validator)
 
@@ -148,7 +149,7 @@ async def entrypoint(ctx: JobContext):
         temperature=0.0,
     )
     raw_conversation = []
-    prev_order_status = OrderStatus(is_confirmed=False)
+    prev_order_status = OrderStatus(is_confirmed=False, transfer_request=False)
     order_finalized = False  # Track if order has been finalized to prevent duplicates
 
     # llm = openai.LLM(
@@ -236,7 +237,35 @@ async def entrypoint(ctx: JobContext):
 
                     logger.info(f"📋 BAML Order Status: {order_status.model_dump_json()}")
                     
-                    if (
+                    # Check for transfer requests
+                    if hasattr(order_status, 'transfer_request') and order_status.transfer_request:
+                        logger.info(f"🔄 TRANSFER REQUEST DETECTED")
+                        
+                        # Use a simple transfer message without asking for reason
+                        message = 'Un momento, te comunico con un compañero.'
+                        
+                        # Execute the transfer function and get the response message
+                        try:
+                            transfer_response = await restaurant_agent.transfer_call(
+                                reason='customer_request',
+                                message_to_customer=message
+                            )
+                            # Send the transfer response to the user (e.g., phone number for web clients)
+                            if transfer_response:
+                                logger.info(f"📢 Sending transfer response to user: {transfer_response}")
+                                await session.generate_reply(instructions=f"Di exactamente esto al cliente: {transfer_response}")
+                            
+                            # Reset transfer_request to prevent re-triggering
+                            order_status.transfer_request = False
+                            prev_order_status = order_status
+                            logger.info("✅ Transfer handled, reset transfer_request to False")
+                        except Exception as e:
+                            logger.error(f"Transfer failed: {e}")
+                            # Reset even on failure to prevent infinite loop
+                            order_status.transfer_request = False
+                            prev_order_status = order_status
+                    
+                    elif (
                         order_status.is_confirmed
                         and order_status.user_name
                         and order_status.user_phone
@@ -251,6 +280,7 @@ async def entrypoint(ctx: JobContext):
                             # Reset order to empty state after confirmation
                             prev_order_status = OrderStatus(
                                 is_confirmed=False,
+                                transfer_request=False,
                                 user_name=order_status.user_name,
                                 user_phone=order_status.user_phone,
                             )
@@ -544,6 +574,9 @@ async def entrypoint(ctx: JobContext):
     # Wait for the first participant to connect
     participant = await ctx.wait_for_participant()
     logger.info(f"starting voice assistant for participant {participant.identity}")
+    
+    # Store participant identity for transfers
+    call_state.participant_identity = participant.identity
 
     # Generate initial greeting
     restaurant_name = menu_data.restaurant_name
