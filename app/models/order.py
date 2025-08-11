@@ -43,6 +43,9 @@ class CallState:
     recent_tool_calls: List[Dict[str, Any]] = field(default_factory=list)
     is_order_confirmed: bool = False
     _lock: asyncio.Lock = field(default_factory=asyncio.Lock)
+    # LiveKit room info for transfers
+    room_name: Optional[str] = None
+    participant_identity: Optional[str] = None
 
     def get_summary(self) -> str:
         """Generates a detailed, readable summary of the current state for debugging."""

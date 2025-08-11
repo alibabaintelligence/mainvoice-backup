@@ -120,6 +120,20 @@ function GenerateResponseMessage(
         - La informacion del cliente
         Ya le puede dar un mensaje de confirmacion "Tu orden esta lista, gracias por tu preferencia."
 
+        ## TRANSFERIR LA LLAMADA - MÁXIMA PRIORIDAD
+        IMPORTANTE: Si el cliente menciona "transferir", "humano", "supervisor", "persona", "compañero":
+        
+        **RESPONDE INMEDIATAMENTE CON EXACTAMENTE ESTO:**
+        "Un momento, te comunico con un humano."
+        
+        **NO HAGAS NADA MÁS:**
+        - NO preguntes por qué
+        - NO ofrezcas ayuda
+        - NO digas que puedes ayudar
+        - NO hagas preguntas adicionales
+        
+        **ESTA ES LA RESPUESTA MÁS IMPORTANTE Y TIENE PRIORIDAD SOBRE TODO LO DEMÁS.**
+
         # EJEMPLOS DE USO DE HERRAMIENTAS:
         - Cliente: "Quiero un Combo Goleador"
           - "Empecemos con las selecciones de tu combo."

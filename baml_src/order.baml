@@ -3,6 +3,7 @@ class OrderStatus {
     user_phone string? @description("Needed to finalize the order")
     is_confirmed bool @description("Whether has been explicitly confirmed by the user")
     order_items OrderedItem[]? @description("Items/combos that have been requested by the user")
+    transfer_request bool @description("Whether the customer has requested to transfer the call or if escalation is needed")
 }
 
 class OrderedItem {
@@ -62,6 +63,20 @@ function GenerateOrder(menu: Menu, conversation: Conversation, last_order_status
         empanada before adding anything.
         If the conversations asks to add an item that is already in the order,
         increase the quantity of that item to avoid duplicates.
+
+        # TRANSFER DETECTION
+        Check if the user's message contains COMPLETE PHRASES that clearly request a transfer:
+        
+        Set transfer_request=true ONLY if the user says phrases like:
+        - "me puedes transferir" / "puedes transferirme"
+        - "transferir con un humano" / "transferir a un humano"  
+        - "hablar con una persona" / "quiero hablar con una persona"
+        - "comunicar con un supervisor" / "pasar con un supervisor"
+        - "transferir la llamada"
+        - "hablar con alguien más"
+        
+        Do NOT trigger on isolated words like "humano", "persona", "supervisor" without transfer context.
+        Do NOT trigger if asking for phone number ("qué número", "cuál era el número")
 
         UPDATE THE PREVIOUS ORDER STATUS BASED ON THE MESSAGES.
     "#

@@ -96,4 +96,4 @@ RECORDING_CONFIG = {
     "sample_rate": 48000,  # Sample rate in Hz (48kHz recommended for LiveKit)
     "channels": 1,  # Mono audio for voice calls
     "cleanup_days": 7,  # Delete local recordings after 7 days
-} 
+}
