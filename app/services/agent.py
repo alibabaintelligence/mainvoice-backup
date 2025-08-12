@@ -41,7 +41,7 @@ class RestaurantAgent(Agent):
 
         # BAML migration: store conversation and order status
         self.current_conversation: Optional[Conversation] = None
-        self.current_order_status: Optional[OrderStatus] = None
+        self.current_order_status: Optional[OrderStatus] = OrderStatus(is_confirmed=False, transfer_request=False)
 
         # Now, build instructions and initialize the parent
         instructions = self._build_instructions()
@@ -66,12 +66,20 @@ class RestaurantAgent(Agent):
         """
         self.current_conversation = conversation
         self.current_order_status = order_status
+        # Preserve phone number if it was already set
+        if self.call_state.user_phone and not order_status.user_phone:
+            order_status.user_phone = self.call_state.user_phone
         asyncio.create_task(self.update_instructions(self._build_instructions()))
 
     def _build_instructions(self) -> str:
         """
         BAML Prompt. TODO: BAML Modular API
         """
+        if self.current_order_status and self.current_order_status.user_phone:
+            phone_info = f"Teléfono del cliente (ya lo tienes, no preguntar): {self.current_order_status.user_phone}"
+        else:
+            phone_info = "Teléfono del cliente: (aún no lo tienes)"
+
         return f"""
 # ¿QUIÉN ERES? Y CONTEXTO
 Eres Ana, cajera del restaurante "{self.menu_data.restaurant_name} Sucursal Magma Towers, en San Pedro Garza García, Nuevo León, México".
@@ -128,6 +136,7 @@ Paso 3: BASADO EN LA INTENCIÓN Y EL ESTADO, ¿QUÉ DEBO HACER?
 
 # ESTADO ACTUAL CONFIRMADO SOBRE LA ORDEN
 {self.current_order_status}
+{phone_info}
 
 Un segundo agente se encargará a actualizar el estado de la orden,
 tu función es llevar la conversación y hacer las preguntas necesarias para
@@ -594,4 +603,4 @@ SIEMPRE RESPONDE EN LENGUAJE NATURAL Y BREVE, NO AGREGUES PENSAMIENTO
             logger.info(f"   - Current Order: {len(self.current_order_status.order_items) if self.current_order_status and self.current_order_status.order_items else 0} items")
             logger.info(f"   - Reason: {reason}")
 
-            return f"{message_to_customer} Hay un problema técnico, por favor intenta más tarde."
+            return f"{message_to_customer} Hay un problema técnico. Una disculpa de verdad, puedes marcar directamente al {formatted_number}."

@@ -30,6 +30,7 @@ from livekit.plugins import (
     elevenlabs,
     noise_cancellation,
 )
+from livekit import rtc
 
 from ..models.order import CallState
 from ..services.order_validator import OrderValidator
@@ -151,6 +152,7 @@ async def entrypoint(ctx: JobContext):
     raw_conversation = []
     prev_order_status = OrderStatus(is_confirmed=False, transfer_request=False)
     order_finalized = False  # Track if order has been finalized to prevent duplicates
+    transfer_attempted = False # Track if a transfer has been attempted
 
     # llm = openai.LLM(
     #     model="gpt-4o-mini",
@@ -203,7 +205,7 @@ async def entrypoint(ctx: JobContext):
     def on_conversation_item_added(event):
         """Called when a conversation item is added to the chat history."""
         async def process_conversation_item():
-            nonlocal prev_order_status, order_finalized
+            nonlocal prev_order_status, order_finalized, transfer_attempted
             try:
                 # Get the role (user or assistant)
                 role = event.item.role
@@ -238,8 +240,9 @@ async def entrypoint(ctx: JobContext):
                     logger.info(f"📋 BAML Order Status: {order_status.model_dump_json()}")
                     
                     # Check for transfer requests
-                    if hasattr(order_status, 'transfer_request') and order_status.transfer_request:
+                    if hasattr(order_status, 'transfer_request') and order_status.transfer_request and not transfer_attempted:
                         logger.info(f"🔄 TRANSFER REQUEST DETECTED")
+                        transfer_attempted = True # Set flag to prevent re-triggering
                         
                         # Use a simple transfer message without asking for reason
                         message = 'Un momento, te comunico con un compañero.'
@@ -573,6 +576,14 @@ async def entrypoint(ctx: JobContext):
 
     # Wait for the first participant to connect
     participant = await ctx.wait_for_participant()
+    if participant.kind == rtc.ParticipantKind.PARTICIPANT_KIND_SIP:
+        phone_number = participant.attributes.get('sip.phoneNumber', None)
+        if phone_number:
+            logger.info(f"📞 Caller identified with phone number: {phone_number}")
+            call_state.user_phone = phone_number
+            # Manually update the agent's state since it was already initialized
+            if restaurant_agent.current_order_status:
+                restaurant_agent.current_order_status.user_phone = phone_number
     logger.info(f"starting voice assistant for participant {participant.identity}")
     
     # Store participant identity for transfers
