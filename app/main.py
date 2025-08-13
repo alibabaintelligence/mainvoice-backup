@@ -22,7 +22,10 @@ logging.basicConfig(
 
 # Silence specific noisy loggers for STT-LLM-TTS pipeline
 for logger_name in SILENCED_LOGGERS:
-    logging.getLogger(logger_name).setLevel(logging.WARNING)
+    if logger_name == "baml":
+        logging.getLogger(logger_name).setLevel(logging.ERROR)
+    else:
+        logging.getLogger(logger_name).setLevel(logging.WARNING)
 
 logger = logging.getLogger(__name__)
 logger.setLevel(logging.INFO)

@@ -183,16 +183,20 @@ ya sea nombre o telefono o ambas:
 Para confirmar tu orden, ¿me puedes decir tu 'nombre' y 'telefono'?"
 
 ## Confirmar el pedido
-Cuando el cliente quiere confirmar el pedido, si ya cuenta con:
-- Al MENOS 1 item en el estado de la orden
-- La informacion del cliente
-Ya le puede dar un mensaje de confirmacion "Tu orden ya se mandó a la comanda, gracias por tu preferencia."
+Este es un proceso de múltiples pasos. Sigue las reglas EXACTAMENTE.
+
+1.  **Verificar Intención:** El cliente debe indicar que ha terminado de ordenar (ej. "eso es todo", "confirma la orden").
+2.  **Verificar Estado:** MIRA el `ESTADO ACTUAL CONFIRMADO SOBRE LA ORDEN`.
+    - **SI `user_name` es `null`:** Tu ÚNICA respuesta posible es preguntar por el nombre. DI: `"Para confirmar tu orden, ¿me puedes decir tu nombre?"` NO digas nada más.
+    - **SI `user_name` YA EXISTE:** Entonces, y solo entonces, puedes confirmar el pedido. DI: `"¡Listo! En un momento mandaremos tu orden. Si el teléfono desde el que nos marcas tiene WhatsApp, ahí te llegará tu ticket. ¡Gracias por tu preferencia!"`
+
+NO confirmes el pedido si falta el nombre, sin importar nada más. Esta regla es más importante que cualquier otra.
 
 ## TRANSFERIR LA LLAMADA - MÁXIMA PRIORIDAD
 IMPORTANTE: Si el cliente menciona que quiere transferir la llamada, o hablar con un humano
 
 **RESPONDE INMEDIATAMENTE CON EXACTAMENTE ESTO:**
-"Un momento, te comunico con un humano."
+"Un momento, te comunico con un compañero."
 
 **NO HAGAS NADA MÁS:**
 - NO preguntes por qué
@@ -221,34 +225,34 @@ SIEMPRE RESPONDE EN LENGUAJE NATURAL Y BREVE, NO AGREGUES PENSAMIENTO
         """
 
     # @function_tool
-    async def send_menu_via_whatsapp(self, item_ids: List[str]):
-        """
-        Sends a selection of menu items to the user's WhatsApp.
+    # async def send_menu_via_whatsapp(self, item_ids: List[str]):
+    #     """
+    #     Sends a selection of menu items to the user's WhatsApp.
 
-        Args:
-            item_ids: A list of item IDs to send from the menu.
-        """
-        if not self.current_order_status or not self.current_order_status.user_phone:
-            return "Claro, pero primero necesito tu número de teléfono para enviarte el menú."
+    #     Args:
+    #         item_ids: A list of item IDs to send from the menu.
+    #     """
+    #     if not self.current_order_status or not self.current_order_status.user_phone:
+    #         return "Claro, pero primero necesito tu número de teléfono para enviarte el menú."
 
-        items_to_send = []
-        for item_id in item_ids:
-            # Find the item in the menu data
-            item = next((i for i in self.menu_data.items if i.id == item_id), None)
-            if item:
-                items_to_send.append({"id": item.id, "name": item.name, "price": item.price})
+    #     items_to_send = []
+    #     for item_id in item_ids:
+    #         # Find the item in the menu data
+    #         item = next((i for i in self.menu_data.items if i.id == item_id), None)
+    #         if item:
+    #             items_to_send.append({"id": item.id, "name": item.name, "price": item.price})
 
-        if not items_to_send:
-            return "No encontré los artículos que mencionaste. ¿Podrías repetirlos?"
+    #     if not items_to_send:
+    #         return "No encontré los artículos que mencionaste. ¿Podrías repetirlos?"
 
-        restaurant_id = self._get_restaurant_id()
-        await self.messaging_service.send_menu_options(
-            to_phone_number=self.current_order_status.user_phone,
-            restaurant_id=restaurant_id,
-            items=items_to_send,
-            restaurant_name=self.menu_data.restaurant_name,
-        )
-        return f"Te acabo de enviar los detalles a tu WhatsApp. ¿Qué te gustaría ordenar?"
+    #     restaurant_id = self._get_restaurant_id()
+    #     await self.messaging_service.send_menu_options(
+    #         to_phone_number=self.current_order_status.user_phone,
+    #         restaurant_id=restaurant_id,
+    #         items=items_to_send,
+    #         restaurant_name=self.menu_data.restaurant_name,
+    #     )
+    #     return f"Te acabo de enviar los detalles a tu WhatsApp. ¿Qué te gustaría ordenar?"
 
     async def finalize_order(self):
         """
@@ -287,15 +291,41 @@ SIEMPRE RESPONDE EN LENGUAJE NATURAL Y BREVE, NO AGREGUES PENSAMIENTO
 
                 # Send confirmed order via messaging service
                 if self.current_order_status and self.current_order_status.user_phone:
-                    restaurant_id = self._get_restaurant_id()
-                    await self.messaging_service.send_confirmed_order(
+                    # Format items for WhatsApp
+                    items_list = validated_order.get("items", [])
+                    items_text_list = []
+                    item_name_map = {i.id: i.name for cat in self.menu_data.categories for i in cat.items}
+                    item_name_map.update({c.id: c.name for c in self.menu_data.combos})
+                    for item_data in items_list or []:
+                        quantity = int(item_data.get("quantity", 1))
+                        item_id = item_data.get("item_id")
+                        name = item_name_map.get(item_id, "un artículo desconocido")
+                        notes = item_data.get("notes")
+                        combo_components = item_data.get("combo_components")
+
+                        item_text = f"{quantity}x {name}"
+                        if combo_components:
+                            component_texts = []
+                            for comp in combo_components:
+                                comp_name = comp.get("name", "componente desconocido")
+                                component_texts.append(f"- {comp_name}")
+                            item_text += "\n" + "\n".join(component_texts)
+
+                        if notes:
+                            item_text += f" (Nota: {notes})"
+                        items_text_list.append(item_text)
+                    items_text_payload = ", ".join(items_text_list)
+
+                    await self.messaging_service.send_confirmed_order_manual(
                         to_phone_number=self.current_order_status.user_phone,
-                        restaurant_id=restaurant_id,
-                        order_details=validated_order,
                         restaurant_name=self.menu_data.restaurant_name,
+                        order_id=validated_order.get("order_id", "N/A"),
+                        items_text=items_text_payload,
+                        total=total,
+                        order_type="pickup",
                     )
 
-                return f"¡Perfecto! Tu orden ha sido confirmada. El total es de ${total:.2f}. ¡Gracias, {self.call_state.user_name}!"
+                return f"¡Perfecto! Tu orden ha sido confirmada y la enviaremos en un momento. El total es de ${total:.2f}. ¡Gracias, {self.call_state.user_name}!"
             else:
                 errors = validation_result["errors"]
                 logger.warning(
@@ -504,20 +534,18 @@ SIEMPRE RESPONDE EN LENGUAJE NATURAL Y BREVE, NO AGREGUES PENSAMIENTO
         # Get transfer number from environment or use default
         if not transfer_to:
             import os
-            transfer_to = os.getenv("TRANSFER_PHONE_NUMBER", "+528342870544")
+            transfer_to = "tel:" + os.getenv("TRANSFER_PHONE_NUMBER", "+528342870544")
             logger.info(f"📞 Using transfer number from env: {transfer_to}")
 
         try:
             from livekit import api, rtc
-            from livekit.api import LiveKitAPI
             from livekit.agents import get_job_context
-            from ..config.settings import LIVEKIT_CONFIG
 
             # Get job context (preferred method)
             ctx = get_job_context()
             if ctx is None:
                 logger.error("❌ No job context available for transfer")
-                return f"{message_to_customer} Hay un problema técnico con la transferencia."
+                return f"{message_to_customer} Hay un problema técnico con la transferencia. Una disculpa de verdad, puedes marcar directamente al {formatted_number}."
 
             # Find the SIP participant automatically
             sip_participant_identity = None
@@ -541,7 +569,7 @@ SIEMPRE RESPONDE EN LENGUAJE NATURAL Y BREVE, NO AGREGUES PENSAMIENTO
                     
             except Exception as e:
                 logger.error(f"❌ Error finding SIP participant: {e}")
-                return f"{message_to_customer} Hay un problema técnico con la transferencia."
+                return f"{message_to_customer} Hay un problema técnico con la transferencia. Una disculpa de verdad, puedes marcar directamente al {formatted_number}."
 
             logger.info(f"📋 Transfer request details:")
             logger.info(f"   - SIP Participant: {sip_participant_identity}")
@@ -559,7 +587,7 @@ SIEMPRE RESPONDE EN LENGUAJE NATURAL Y BREVE, NO AGREGUES PENSAMIENTO
                 api.TransferSIPParticipantRequest(
                     room_name=ctx.room.name,
                     participant_identity=sip_participant_identity,
-                    transfer_to=transfer_to,
+                    transfer_to= transfer_to,
                     play_dialtone=True,
                 )
             )
@@ -603,4 +631,7 @@ SIEMPRE RESPONDE EN LENGUAJE NATURAL Y BREVE, NO AGREGUES PENSAMIENTO
             logger.info(f"   - Current Order: {len(self.current_order_status.order_items) if self.current_order_status and self.current_order_status.order_items else 0} items")
             logger.info(f"   - Reason: {reason}")
 
-            return f"{message_to_customer} Hay un problema técnico. Una disculpa de verdad, puedes marcar directamente al {formatted_number}."
+            transfer_number = transfer_to.replace("tel:", "") if transfer_to else ""
+            formatted_number = " ".join(list(transfer_number.replace("+52", "")))
+
+            return f"Lo siento, no pude comunicarte debido a un problema técnico. Marca directamente al {formatted_number}. Una disculpa."

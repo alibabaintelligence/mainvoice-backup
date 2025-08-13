@@ -78,6 +78,12 @@ function GenerateOrder(menu: Menu, conversation: Conversation, last_order_status
         Do NOT trigger on isolated words like "humano", "persona", "supervisor" without transfer context.
         Do NOT trigger if asking for phone number ("qué número", "cuál era el número")
 
+        # CONFIRMATION LOGIC
+        - Set `is_confirmed: true` ONLY when the user is done ordering (e.g., "that's all", "listo", "confirma", "eso es todo").
+        - **CRITICAL RULE:** Do NOT set `is_confirmed: true` if `user_name` is null in the `last_order_status`.
+        - If the user provides their name (e.g., "Me llamo Alejandro"), update `user_name`.
+        - The assistant will tell the user "¡Listo! En un momento mandaremos tu orden. Si el teléfono desde el que nos marcas tiene WhatsApp, ahí te llegará tu ticket. ¡Gracias por tu preferencia!", so you should set `is_confirmed: true` when the conversation indicates that the order is complete and ready to be finalized.
+
         UPDATE THE PREVIOUS ORDER STATUS BASED ON THE MESSAGES.
     "#
 }

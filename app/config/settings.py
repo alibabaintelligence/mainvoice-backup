@@ -25,6 +25,9 @@ SILENCED_LOGGERS = [
     "livekit.agents",
     "livekit",
     "websockets.client",
+    "livekit.plugins",
+    "livekit.rtc",
+    "baml",
 ]
 
 # API Keys
