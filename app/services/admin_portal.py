@@ -141,7 +141,7 @@ async def complete_call_to_admin_portal(
 
         payload = {
             "uid": uid,
-            "content": json.dumps(content),
+            "content": content,
             "key": ADMIN_PORTAL_KEYS["admin_api_key"]
         }
 
