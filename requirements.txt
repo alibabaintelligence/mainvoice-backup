@@ -13,6 +13,7 @@ livekit-plugins-noise-cancellation
 python-dotenv
 groq
 rapidfuzz
+httpx
 fastapi
 uvicorn
 unidecode

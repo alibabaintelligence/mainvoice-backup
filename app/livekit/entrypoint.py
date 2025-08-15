@@ -8,6 +8,7 @@ from datetime import datetime
 from ..baml_client.sync_client import b
 from ..baml_client.types import Menu, OrderStatus, Conversation, Message
 from app.baml_client.config import set_log_level
+from app.services.admin_portal import send_call_to_admin_portal, complete_call_to_admin_portal
 
 set_log_level("WARN")
 
@@ -84,6 +85,7 @@ async def entrypoint(ctx: JobContext):
 
     # Initialize components
     call_state = CallState()
+    admin_portal_tasks: dict[str, asyncio.Task] = {}
     call_state.call_start_time = datetime.now()  # Track when the call started
     call_state.room_name = ctx.room.name  # Store room name for transfers
     validator = OrderValidator(menu_data, API_KEYS["groq"])
@@ -307,7 +309,22 @@ async def entrypoint(ctx: JobContext):
             logger.info(f"Session closing...")
             
             # Save conversation log when call ends
-            await restaurant_agent.save_conversation_log(call_id)
+            conversation_data = await restaurant_agent.save_conversation_log(call_id)
+            if restaurant_agent.participant_sid is not None:
+                try:
+                    result_uid = await asyncio.wait_for(
+                        admin_portal_tasks[restaurant_agent.participant_sid],
+                        timeout=1
+                    )
+                except asyncio.TimeoutError:
+                    result_uid = None
+                
+                if result_uid is not None:
+                    asyncio.create_task(complete_call_to_admin_portal(
+                        uid=result_uid,
+                        content=conversation_data
+                    ))
+
             logger.info(f"Call {call_id} ended - conversation saved")
             
             # Stop recording if it was started
@@ -576,6 +593,7 @@ async def entrypoint(ctx: JobContext):
 
     # Wait for the first participant to connect
     participant = await ctx.wait_for_participant()
+    phone_number = None
     if participant.kind == rtc.ParticipantKind.PARTICIPANT_KIND_SIP:
         phone_number = participant.attributes.get('sip.phoneNumber', None)
         if phone_number:
@@ -586,6 +604,13 @@ async def entrypoint(ctx: JobContext):
                 restaurant_agent.current_order_status.user_phone = phone_number
     logger.info(f"starting voice assistant for participant {participant.identity}")
     
+    # Tell admin portal
+    admin_portal_tasks[participant.sid] = asyncio.create_task(send_call_to_admin_portal(
+        customer_phone_number=phone_number,
+        restaurant_id=menu_data.restaurant_id
+    ))
+    restaurant_agent.participant_sid = participant.sid
+
     # Store participant identity for transfers
     call_state.participant_identity = participant.identity
 

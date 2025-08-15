@@ -51,6 +51,11 @@ API_KEYS = {
     "google": get_api_key("GOOGLE_API_KEY"),
 }
 
+ADMIN_PORTAL_KEYS = {
+    "admin_api_key": get_api_key("ADMIN_API_KEY"),
+    "admin_api_endpoint": get_api_key("ADMIN_API_ENDPOINT")
+}
+
 # VAD Configuration - Optimized for real-time performance
 VAD_CONFIG = {
     "min_speech_duration": 0.1,      # Increased from 0.05 to 0.1 for faster detection

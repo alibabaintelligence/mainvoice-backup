@@ -39,6 +39,8 @@ class RestaurantAgent(Agent):
         self.menu_matcher = MenuMatcher(menu_data)
         self.messaging_service = MessagingService()
 
+        self.participant_sid = None
+
         # BAML migration: store conversation and order status
         self.current_conversation: Optional[Conversation] = None
         self.current_order_status: Optional[OrderStatus] = OrderStatus(is_confirmed=False, transfer_request=False)
@@ -413,7 +415,7 @@ SIEMPRE RESPONDE EN LENGUAJE NATURAL Y BREVE, NO AGREGUES PENSAMIENTO
 
         self.call_state.conversation_log.append(turn)
 
-    async def save_conversation_log(self, session_id: str):
+    async def save_conversation_log(self, session_id: str) -> str:
         """Save the full conversation to a file when the call ends."""
         try:
             # Create calls directory if it doesn't exist
@@ -504,6 +506,8 @@ SIEMPRE RESPONDE EN LENGUAJE NATURAL Y BREVE, NO AGREGUES PENSAMIENTO
             logger.info(
                 f"[CONVERSATION STATS] Duration: {call_duration:.1f}s, Turns: {len(self.call_state.conversation_log)}"
             )
+
+            return json.dumps(conversation_data)
 
         except Exception as e:
             logger.error(
