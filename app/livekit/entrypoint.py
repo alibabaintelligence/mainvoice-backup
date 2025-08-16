@@ -152,7 +152,7 @@ async def entrypoint(ctx: JobContext):
         temperature=0.0,
     )
     raw_conversation = []
-    prev_order_status = OrderStatus(is_confirmed=False, transfer_request=False)
+    prev_order_status = OrderStatus(is_confirmed=False, transfer_request=False, ready_to_confirm=False)
     order_finalized = False  # Track if order has been finalized to prevent duplicates
     transfer_attempted = False # Track if a transfer has been attempted
 
@@ -176,13 +176,11 @@ async def entrypoint(ctx: JobContext):
     tts = elevenlabs.TTS(
         voice_id="tTQzD8U9VSnJgfwC6HbY",
         model="eleven_flash_v2_5",
-        # voice_settings=VoiceSettings(
-        #     stability=0.5,
-        #     similarity_boost=0.75,
-        #     speed=1.0,
-        #     style=0.0,
-        #     use_speaker_boost=True,
-        # )
+        voice_settings=elevenlabs.VoiceSettings(
+            stability=0.8,
+            similarity_boost=0.75,
+            speed=1.08,
+        )
     )
 
     # VAD configuration
@@ -286,6 +284,7 @@ async def entrypoint(ctx: JobContext):
                             prev_order_status = OrderStatus(
                                 is_confirmed=False,
                                 transfer_request=False,
+                                ready_to_confirm=False,
                                 user_name=order_status.user_name,
                                 user_phone=order_status.user_phone,
                             )
@@ -622,8 +621,9 @@ async def entrypoint(ctx: JobContext):
 ################################################################################
 Eres Ana, cajera de {restaurant_name}.
 Da una bienvenida MUY BREVE y natural.
-Ejemplo: "{restaurant_name}, te atiende Ana, ¿en qué te puedo ayudar?"
-NO des información adicional, solo saluda.
+Pregunta si el pedido es para recoger o a domicilio.
+Ejemplo: "{restaurant_name}, te atiende Ana, ¿tu pedido es para recoger o a domicilio?"
+NO des información adicional, solo saluda y haz la pregunta.
 """
 
     await session.generate_reply(instructions=greeting_instruction)

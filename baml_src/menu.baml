@@ -20,6 +20,7 @@ class Item {
     id string
     name string
     price float
+    description string?
     comment string? @description("Given ambiguity in decision, this comment can clarify when to choose the item")
 }
 

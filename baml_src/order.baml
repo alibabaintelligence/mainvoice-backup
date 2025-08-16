@@ -1,6 +1,7 @@
 class OrderStatus {
     user_name string? @description("Needed to finalize the order")
     user_phone string? @description("Needed to finalize the order")
+    ready_to_confirm bool @description("Set to true when the user is ready to hear the final order and price, but before final confirmation.")
     is_confirmed bool @description("Whether has been explicitly confirmed by the user")
     order_items OrderedItem[]? @description("Items/combos that have been requested by the user")
     transfer_request bool @description("Whether the customer has requested to transfer the call or if escalation is needed")
@@ -65,7 +66,8 @@ function GenerateOrder(menu: Menu, conversation: Conversation, last_order_status
         increase the quantity of that item to avoid duplicates.
 
         # TRANSFER DETECTION
-        Check if the user's message contains COMPLETE PHRASES that clearly request a transfer:
+        Check if the user's message contains COMPLETE PHRASES that clearly request a transfer,
+        OR if the assistant has said that it will transfer the call.
         
         Set transfer_request=true ONLY if the user says phrases like:
         - "me puedes transferir" / "puedes transferirme"
@@ -74,15 +76,17 @@ function GenerateOrder(menu: Menu, conversation: Conversation, last_order_status
         - "comunicar con un supervisor" / "pasar con un supervisor"
         - "transferir la llamada"
         - "hablar con alguien más"
+        OR if the assistant says "te comunico con un compañero".
         
         Do NOT trigger on isolated words like "humano", "persona", "supervisor" without transfer context.
         Do NOT trigger if asking for phone number ("qué número", "cuál era el número")
 
         # CONFIRMATION LOGIC
-        - Set `is_confirmed: true` ONLY when the user is done ordering (e.g., "that's all", "listo", "confirma", "eso es todo").
-        - **CRITICAL RULE:** Do NOT set `is_confirmed: true` if `user_name` is null in the `last_order_status`.
-        - If the user provides their name (e.g., "Me llamo Alejandro"), update `user_name`.
-        - The assistant will tell the user "¡Listo! En un momento mandaremos tu orden. Si el teléfono desde el que nos marcas tiene WhatsApp, ahí te llegará tu ticket. ¡Gracias por tu preferencia!", so you should set `is_confirmed: true` when the conversation indicates that the order is complete and ready to be finalized.
+        - When the user indicates they are done ordering (e.g., "that's all", "listo", "confirma", etc.), first check if `user_name` is missing.
+        - If `user_name` is null, do nothing but wait for the assistant to ask for it.
+        - If `user_name` is present, set `ready_to_confirm: true`.
+        - After the assistant reads the order and the user confirms (e.g., "sí, está bien", "correcto", etc.), then and ONLY then set `is_confirmed: true`.
+        - The assistant will tell the user "¡Listo! En un momento empezamos tu orden. Si el teléfono desde el que nos marcas tiene WhatsApp, ahí te llegará tu ticket. ¡Gracias por tu preferencia!" when the order is finalized.
 
         UPDATE THE PREVIOUS ORDER STATUS BASED ON THE MESSAGES.
     "#
