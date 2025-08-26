@@ -6,6 +6,7 @@ load_dotenv(dotenv_path=".env.local")
 
 # Backend configuration
 WANSOFT_BACKEND_URL = "https://todoempanadas-wansoft.fly.dev/crear-orden-wansoft/"
+WANSOFT_BUSINESS_ID = "7a993b817eab405c9233eeb86047a077"
 WHATSAPP_BACKEND_URL = "https://livekit-whatsapp-backend.fly.dev"
 
 # Logging configuration
@@ -74,7 +75,7 @@ AGENT_SESSION_CONFIG = {
 # Background Audio Configuration - Optimized to prevent interruptions
 BACKGROUND_AUDIO_CONFIG = {
     "stream_timeout_ms": 30000,      # Increased from 10000ms to 30000ms for more stability
-    "ambient_volume": 0.2,           # Reduced from 0.5 to 0.3 for less interference
+    "ambient_volume": 0.13,           # Reduced from 0.5 to 0.3 for less interference
     "thinking_volume": 0.2,          # Reduced thinking volume
 }
 

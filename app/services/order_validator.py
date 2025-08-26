@@ -251,7 +251,7 @@ SOLO RESPONDE CON EL JSON, NO COMENTARIOS NI NADA MÁS, YA QUE SERÁ PROCESADO D
             return {"valid": False, "errors": errors, "validated_order": {}}
             
         final_order = {
-            "order_id": f"CALL_ORDERTAKER-{datetime.now().strftime('%Y%m%d%H%M%S')}",
+            "order_id": f"TE-PH-{datetime.now().strftime('%Y%m%d%H%M%S')}",
             "timestamp": datetime.now().isoformat(),
             "customer": {
                 "name": order_status.user_name,

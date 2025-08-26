@@ -15,7 +15,7 @@ from ..models.order import CallState, OrderItem, ComboComponent
 from ..services.menu_matcher import MenuMatcher
 from ..services.order_validator import OrderValidator
 from ..services.messaging_service import MessagingService
-from ..config.settings import WANSOFT_BACKEND_URL
+from ..config.settings import WANSOFT_BACKEND_URL, WANSOFT_BUSINESS_ID
 from ..baml_client.async_client import b
 from ..baml_client.types import Menu, Conversation, OrderStatus
 
@@ -296,12 +296,28 @@ Basándote en el último mensaje del usuario y en todo el contexto anterior, gen
 
                 # Envío al backend de Wansoft
                 try:
+                    # Restructure payload for new Wansoft backend format
+                    wansoft_payload = {
+                        "business_id": WANSOFT_BUSINESS_ID,
+                        "agent_order": {
+                            "order_type": validated_order["order_type"],
+                            "notes": validated_order["notes"],
+                            "shipping_charge": 0.00,  # Always 0 for pickup orders
+                            "items": validated_order["items"],
+                            "summary": {
+                                "subtotal": validated_order["summary"]["subtotal"],
+                                "total": validated_order["summary"]["total"]
+                            },
+                            "customer": validated_order["customer"]
+                        }
+                    }
+                    
                     async with httpx.AsyncClient() as client:
                         logger.info(
-                            f"🚀 Enviando orden {validated_order['order_id']} al backend de Wansoft..."
+                            f"🚀 Enviando orden {validated_order['order_id']} al backend de Wansoft con business_id={WANSOFT_BUSINESS_ID}..."
                         )
                         response = await client.post(
-                            WANSOFT_BACKEND_URL, json=validated_order, timeout=30.0
+                            WANSOFT_BACKEND_URL, json=wansoft_payload, timeout=30.0
                         )
                         response.raise_for_status()
                 except Exception as e:

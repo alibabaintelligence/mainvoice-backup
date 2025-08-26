@@ -1,150 +1,352 @@
-# Advanced Restaurant Voice Agent
+# Voice Assistant Architecture Analysis
+## Todo Empanadas Phone Order System
 
-This project implements a sophisticated, voice-first AI agent named "Ana," designed to take food orders over the phone for a restaurant. It's built using the LiveKit Agents framework, Python, and Groq for fast LLM responses.
+### Table of Contents
+1. [System Overview](#system-overview)
+2. [Architecture Flow](#architecture-flow)
+3. [BAML Integration](#baml-integration)
+4. [Order Processing Pipeline](#order-processing-pipeline)
+5. [Critical Components](#critical-components)
+6. [Strengths & Weaknesses](#strengths--weaknesses)
+7. [Comparison with Advanced Agents](#comparison-with-advanced-agents)
+8. [Mermaid Diagram](#mermaid-diagram)
 
-The primary goal of this agent is to provide a seamless and natural conversational experience, making the user feel as though they are talking to a friendly and competent human cashier.
+---
 
-## The Core Design
+## System Overview
 
-This agent is not a simple chatbot. It is a stateful, tool-driven application that maintains a precise understanding of the conversation and the order at all times.
+This is a voice-based order-taking system for a restaurant called "Todo Empanadas". It uses LiveKit for real-time voice communication, BAML (Boundary ML) for structured order extraction from conversations, and various AI services for speech recognition, natural language processing, and text-to-speech.
 
-### The Instruction Cycle: The Agent's "Thought Process"
+### Key Technologies
+- **LiveKit**: Real-time voice infrastructure
+- **BAML**: Structured data extraction from conversations
+- **Deepgram**: Speech-to-text (STT)
+- **Google Gemini/Groq**: Language models for conversation
+- **ElevenLabs**: Text-to-speech (TTS)
+- **Silero VAD**: Voice activity detection
 
-For every single turn of the conversation, the agent goes through a rapid instruction cycle to decide what to do next. This is the key to its natural and dynamic behavior.
+---
 
-1.  **Listen & Transcribe**: The agent actively listens using Voice Activity Detection (VAD) and transcribes the user's speech to text in real-time using a Speech-to-Text (STT) service.
-2.  **Build Context**: This is the most critical step. The agent constructs a detailed "prompt package" to send to the Large Language Model (LLM). This package contains:
-    *   **System Instructions**: A master prompt that defines the agent's persona ("Ana, a friendly Mexican cashier"), the complete restaurant menu, and strict rules for behavior.
-    *   **Current State**: An up-to-the-second snapshot of the customer's order, their name, and their phone number.
-    *   **Recent Actions**: A short history of the last few tools the agent has used (e.g., "Added 1 hamburger to the order").
-    *   **Recent Conversation**: The last 6 turns of the conversation (3 from the user, 3 from the agent) to give the LLM immediate conversational context.
-    *   **Available Tools**: A list of all the actions the agent can perform (like `add_to_order`), formatted so the LLM knows what its capabilities are.
-    *   **User's Message**: The final piece is the user's most recent transcribed sentence.
-3.  **LLM Decision**: This entire package is sent to the LLM (Groq), which makes a single, small decision:
-    *   Should I say something back to the user?
-    *   Or, should I use one of my tools to change the order?
-4.  **Execute Action**:
-    *   If the LLM provides a text response, the agent speaks it to the user using a Text-to-Speech (TTS) service.
-    *   If the LLM chooses a tool, the agent executes the corresponding Python function. This function modifies the agent's internal state, and the entire cycle immediately runs again to generate a new, state-aware response (e.g., "Okay, I've added that to your order. Anything else?").
+## Architecture Flow
 
-### The Agent's Memory: State Management (`CallState`)
+### Call Initialization (entrypoint.py:62-193)
+1. **Session Setup**: When a call arrives, the system initializes:
+   - Loads pre-parsed menu data (line 69-84)
+   - Creates `CallState`, `OrderValidator`, and `RestaurantAgent` instances
+   - Configures STT-LLM-TTS pipeline components
 
-The agent's coherence comes from its state, which is managed in a Python dataclass called `CallState`. This is its "short-term memory" for the duration of the call. It reliably stores:
-*   The customer's name and phone number.
-*   A precise list of all items in the order, including quantities and special requests.
-*   A complete log of the conversation.
+2. **Pipeline Configuration**:
+   ```
+   Deepgram STT → Google Gemini LLM → ElevenLabs TTS
+   ```
+   - Uses Silero VAD for voice activity detection
+   - Configures turn detection and interruption handling
 
-### The Agent's Abilities: Tools
+### Conversation Management (entrypoint.py:205-304)
+The system uses event-driven architecture with the critical `on_conversation_item_added` event handler:
+1. Captures each conversation turn (user/assistant)
+2. Logs messages to raw conversation array
+3. **BAML Processing**: Runs `GenerateOrder` function after assistant messages
+4. Updates order status based on BAML output
+5. Handles transfer requests and order confirmations
 
-The agent's actions are defined as Python functions marked with a `@function_tool()` decorator. These are not just canned responses; they are robust functions that manipulate the agent's state. Key tools include:
-*   `add_to_order`: Adds a new item to the `CallState`.
-*   `modify_order`: Changes an existing item in the `CallState`.
-*   `remove_from_order`: Removes an item or reduces its quantity in the `CallState`.
-*   `update_customer_info`: Saves the user's contact details to the `CallState`.
-*   `confirm_order`: The final, critical step. This tool performs a rigorous validation of the entire order, calculates the final price, and saves the order to a JSON file for the restaurant's Point-of-Sale (POS) system.
+---
 
-## Agent Priorities & The Ideal Experience
+## BAML Integration
 
-The agent is optimized for a **voice-first experience**. The priorities are:
-1.  **Naturality**: The agent should speak in short, natural phrases. The user should be able to interrupt at any time, and the agent should handle it gracefully.
-2.  **Accuracy**: The state management and tool-based logic ensure that the final order is exactly what the user requested, even if they changed their mind multiple times.
-3.  **Efficiency**: The conversation should be quick and to the point, guiding the user to a confirmed order without unnecessary dialogue.
+### BAML Structure
+BAML is used as the **core intelligence layer** for understanding and structuring orders from natural conversation.
 
-The most worthwhile experience is one where the user forgets they are talking to an AI. They can speak naturally, use colloquialisms, and trust that the agent understands and correctly records their order.
+#### Key BAML Classes (order.baml):
+- **OrderStatus**: Central state object containing:
+  - `user_name`, `user_phone`: Customer information
+  - `ready_to_confirm`: Flag for pre-confirmation state
+  - `is_confirmed`: Final confirmation flag
+  - `order_items`: Array of ordered items/combos
+  - `transfer_request`: Escalation flag
 
-## Key Advantages Over a Simple Agent
+- **OrderedItem**: Individual order entries with quantity and notes
+- **OrderedCombo**: Complex combo orders with components
 
-This agent's architecture offers significant advantages over a simpler approach where the entire conversation is sent to an LLM to get a single structured JSON output at the end.
-
-| Feature                  | This Advanced Agent                                                                                             | Simple "Summarizer" Agent                                                                                             |
-| ------------------------ | --------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| **Conversational Flow**  | **Fluid & Dynamic.** Can handle interruptions and complex, multi-step requests ("add a burger, no wait, make it two, and remove the onions from the first one"). | **Brittle & Scripted.** Fails if the user deviates from a simple, linear path. Cannot handle interruptions gracefully. |
-| **Efficiency & Speed**   | **Highly Efficient.** The LLM makes small, fast decisions on each turn. The core logic lives in fast Python code. | **Inefficient.** Sending the entire, ever-growing conversation history on every turn is slow and expensive (high token usage). |
-| **Accuracy & Reliability** | **Extremely Reliable.** The order state is managed deterministically in Python. There is no chance of the agent "forgetting" an item. | **Error-Prone.** Relies on the LLM's ability to perfectly parse a long, complex conversation at the end. Can easily miss details or "hallucinate" items. |
-| **Complex Logic**        | **Robust.** Critical logic, like order validation and price calculation, is handled by dedicated, predictable Python code (`OrderValidator`). | **Unreliable.** All logic is handled by the LLM, which is non-deterministic and can make mistakes in calculations or validation. |
-| **User Experience**      | **Natural and forgiving.** Feels like talking to a competent human.                                              | **Robotic and frustrating.** The user must be careful what they say and cannot easily correct mistakes.                |
-
-## How to Run
-
-### Prerequisites
-*   Python 3.11+
-*   Git
-
-### 1. Setup the Project
-Clone the repository to your local machine.
-
-### 2. Install Dependencies
-It is highly recommended to use a Python virtual environment.
-
-```bash
-# Create a virtual environment
-python -m venv venv
-
-# Activate the environment
-# On Windows:
-venv\Scripts\activate
-# On macOS/Linux:
-# source venv/bin/activate
-
-# Install the required packages
-pip install -r requirements.txt
+#### GenerateOrder Function (order.baml:23-93)
+The heart of the system - processes conversation history and extracts structured order data:
+```baml
+function GenerateOrder(menu: Menu, conversation: Conversation, last_order_status: OrderStatus) -> OrderStatus
 ```
 
-### 3. Configure Environment Variables
-The agent requires API keys for various services.
-1.  Make a copy of the `.env.example` file and rename it to `.env.local`.
-2.  Open `.env.local` and fill in your secret keys. This file is git-ignored, so your keys will remain private.
-    *   `LIVEKIT_URL`
-    *   `LIVEKIT_API_KEY`
-    *   `LIVEKIT_API_SECRET`
-    *   `GROQ_API_KEY`
-    *   `DEEPGRAM_API_KEY`
-    *   *(and any others you choose to use)*
+**Key Logic**:
+- Takes full conversation history + menu + previous order state
+- Uses Gemini Flash 2.5 to understand context
+- Waits for EXPLICIT confirmations before adding items
+- Handles transfer detection with specific phrase matching
+- Implements multi-step confirmation flow
 
-### 4. Run Locally for Development
-To run the agent on your local machine with hot-reloading (automatically restarts when you save code changes), use the `dev` command:
+---
 
-```bash
-python run.py dev
+## Order Processing Pipeline
+
+### 1. Order Building Phase
+```mermaid
+graph LR
+    A[User Speech] --> B[STT Deepgram]
+    B --> C[Raw Text]
+    C --> D[LLM Response]
+    D --> E[TTS Output]
+    E --> F[BAML Processing]
+    F --> G[Update OrderStatus]
 ```
 
-### 5. Run for Production (Docker & Fly.io)
-The included `Dockerfile` is configured to run the agent in production mode. It uses the `start` command, which is more stable and efficient for a deployed environment.
+**Process**:
+- User speaks order items
+- Assistant responds naturally (agent.py:85-222)
+- BAML extracts structured data from conversation
+- Order status progressively builds up
 
-```dockerfile
-# Run the agent  
-CMD ["python", "run.py", "start"]
+### 2. Validation Phase (order_validator.py)
+When user indicates completion:
+1. **LLM Structuring** (line 54-69): Groq LLM structures the entire order from conversation
+2. **Python Verification** (line 149-273): 
+   - Validates item IDs against menu
+   - Calculates correct prices
+   - Enforces combo rules
+   - Checks component requirements
+
+### 3. Confirmation Flow
+Critical multi-step process with specific priority rules (agent.py:172-183):
+```
+PRIORITY 1: If is_confirmed=true → Finalize order
+PRIORITY 2: If ready_to_confirm=true → Read order summary
+PRIORITY 3: If user_name=null → Ask for name
+PRIORITY 4: Otherwise → Review order
 ```
 
-### 6. Additional Execution Options
+### 4. Order Finalization (agent.py:276-373)
+Once confirmed:
+1. Final validation through OrderValidator
+2. Send to Wansoft backend API
+3. WhatsApp message to customer
+4. Save order logs locally
 
-The refactored application now supports multiple execution modes:
+---
 
-```bash
-# Production mode: HTTP server + LiveKit agent (recommended for deployment)
-python run.py start
+## Critical Components
 
-# Development mode: LiveKit agent only (recommended for local development)
-python run.py dev
+### RestaurantAgent (agent.py)
+- **Dynamic Instruction Building** (_build_instructions): Generates context-aware prompts
+- **Function Tools**: 
+  - `read_order_summary`: Validates and reads order back
+  - `transfer_call`: Handles call escalation
+- **State Management**: Maintains conversation and order state
 
-# Web server only: Just the HTTP health check server (useful for testing)
-python run.py web
+### OrderValidator (order_validator.py)
+**Two-Stage Validation**:
+1. **LLM Stage**: Uses Groq to structure raw conversation into order format
+2. **Python Stage**: Verifies IDs, enforces rules, calculates prices
+
+This hybrid approach combines AI understanding with deterministic validation.
+
+### BAML Processing Flow
+```python
+# entrypoint.py:230-238
+order_status = await asyncio.to_thread(
+    b.GenerateOrder,
+    menu=menu_data,
+    conversation=conversation,
+    last_order_status=prev_order_status,
+)
+```
+- Runs in background thread to avoid blocking audio
+- Maintains conversation continuity with `last_order_status`
+
+---
+
+## Strengths & Weaknesses
+
+### ✅ Strengths
+
+1. **BAML-Driven Intelligence**
+   - Structured extraction from unstructured conversation
+   - Maintains context across turns
+   - Handles ambiguous speech well
+
+2. **Robust Validation**
+   - Two-stage validation (AI + deterministic)
+   - Menu constraint enforcement
+   - Price calculation accuracy
+
+3. **Natural Conversation Flow**
+   - Interruption handling
+   - Background audio for realism
+   - Context-aware responses
+
+4. **Production Features**
+   - Call recording with cloud storage
+   - WhatsApp integration
+   - Admin portal integration
+   - Comprehensive logging
+
+### ⚠️ Weaknesses
+
+1. **Critical Confirmation Bug** ⚠️
+   - **THE MAIN ISSUE**: If user doesn't wait for agent to finish confirmation message, order isn't finalized
+   - Confirmation depends on BAML detecting completion in conversation
+   - No timeout or fallback mechanism
+
+2. **Sequential Processing**
+   - BAML runs after each assistant message
+   - Can cause delays in understanding
+   - No parallel processing of intents
+
+3. **Limited Error Recovery**
+   - No retry mechanism for failed BAML calls
+   - Transfer fallback is phone number only
+   - No graceful degradation
+
+4. **State Management Issues**
+   - Complex state synchronization between components
+   - Multiple sources of truth (CallState, OrderStatus, conversation)
+   - Potential race conditions in event handlers
+
+5. **Menu Rigidity**
+   - Pre-parsed menu must match exactly
+   - No fuzzy matching for variations
+   - Can't handle menu updates dynamically
+
+---
+
+## Comparison with Advanced Agents
+
+### vs. Production Voice Assistants (e.g., Google Duplex)
+
+| Feature | This System | Advanced Systems |
+|---------|------------|------------------|
+| **Intent Recognition** | Post-processing via BAML | Real-time intent streaming |
+| **State Management** | Event-driven with delays | State machines with rollback |
+| **Confirmation** | Sequential, brittle | Multi-modal with fallbacks |
+| **Error Handling** | Basic transfer only | Graceful recovery strategies |
+| **Personalization** | None | User history, preferences |
+| **Multi-turn Planning** | Reactive only | Proactive goal planning |
+
+### vs. Modern LLM Agents (e.g., GPT-4 with Functions)
+
+**This System**:
+- Uses BAML for structured extraction (good)
+- But processes sequentially after speech (slow)
+- No function calling during conversation
+- Limited to predefined conversation patterns
+
+**Modern Agents**:
+- Real-time function calling
+- Parallel tool execution
+- Dynamic planning and reasoning
+- Self-correction capabilities
+
+### Architectural Improvements Needed
+
+1. **Real-time BAML Processing**
+   - Stream conversation to BAML
+   - Process intents during speech
+   - Reduce confirmation latency
+
+2. **State Machine for Confirmation**
+   ```python
+   class ConfirmationState(Enum):
+       COLLECTING = "collecting"
+       READY_TO_CONFIRM = "ready"
+       AWAITING_CONFIRMATION = "awaiting"
+       CONFIRMED = "confirmed"
+       FINALIZED = "finalized"
+   ```
+
+3. **Fallback Mechanisms**
+   - Timeout-based confirmation
+   - SMS confirmation option
+   - Automatic order review trigger
+
+4. **Better Event Architecture**
+   - Command/Query separation
+   - Event sourcing for order history
+   - Compensating transactions for errors
+
+---
+
+## Mermaid Diagram
+
+```mermaid
+flowchart TB
+    subgraph "Call Initialization"
+        A[Incoming Call] --> B[Load Menu Data]
+        B --> C[Initialize Components]
+        C --> D[Setup STT-LLM-TTS Pipeline]
+    end
+
+    subgraph "Conversation Loop"
+        D --> E[User Speaks]
+        E --> F[Deepgram STT]
+        F --> G[Text Input]
+        G --> H[LLM Processing]
+        H --> I[Generate Response]
+        I --> J[ElevenLabs TTS]
+        J --> K[Audio Output]
+        K --> L{Conversation Event}
+    end
+
+    subgraph "BAML Processing"
+        L --> M[Capture Message]
+        M --> N[Build Conversation Array]
+        N --> O[BAML GenerateOrder]
+        O --> P[Extract OrderStatus]
+        P --> Q{Check Status}
+    end
+
+    subgraph "Order States"
+        Q -->|Transfer Request| R[Transfer Call]
+        Q -->|Ready to Confirm| S[Read Summary]
+        Q -->|Is Confirmed| T[Finalize Order]
+        Q -->|Continue| E
+    end
+
+    subgraph "Finalization"
+        T --> U[Validate Order]
+        U --> V[Send to Backend]
+        V --> W[WhatsApp Message]
+        W --> X[Save Logs]
+    end
+
+    subgraph "Critical Bug Zone"
+        S --> Y{User Interrupts?}
+        Y -->|Yes| Z[❌ Order Lost]
+        Y -->|No| AA[✅ Confirmation Heard]
+        AA --> T
+    end
+
+    style Z fill:#ff6b6b,stroke:#c92a2a,stroke-width:3px
+    style Y fill:#ffe066,stroke:#f08c00,stroke-width:2px
 ```
 
-When deploying to a service like Fly.io, you must set the same environment variables from your `.env.local` file as "secrets" in your Fly.io application settings.
+---
 
-## Project Structure
+## Key Takeaways for Future Agents
 
-The application has been refactored from a single `agent.py` file into a well-structured FastAPI application:
+1. **BAML is Powerful but Needs Better Integration**
+   - Good for structured extraction
+   - Should be streaming, not batch
+   - Needs tighter coupling with conversation flow
 
-```
-app/
-├── main.py                 # FastAPI application & main entry point
-├── models/                 # Data models (CallState, OrderItem, etc.)
-├── services/               # Business logic (agent, validation, matching)
-├── config/                 # Configuration & constants  
-├── utils/                  # Utility functions
-└── livekit/               # LiveKit-specific code
-```
+2. **Confirmation Flow is Critical**
+   - Must be interrupt-resilient
+   - Needs multiple confirmation channels
+   - Should have timeout-based fallbacks
 
-This structure improves maintainability, testability, and follows FastAPI best practices while preserving 100% of the original functionality.
+3. **State Management Requires Care**
+   - Single source of truth principle
+   - Event sourcing for auditability
+   - Clear state transitions
+
+4. **Production Voice Systems Need**:
+   - Graceful error handling
+   - Multiple fallback mechanisms
+   - Real-time processing capabilities
+   - Robust confirmation protocols
+
+This system demonstrates a solid foundation for voice-based ordering but requires architectural improvements to handle edge cases and provide production-level reliability. The BAML integration is innovative but needs refinement for real-time voice interactions.

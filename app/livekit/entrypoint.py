@@ -148,7 +148,7 @@ async def entrypoint(ctx: JobContext):
     # )
 
     llm = google.LLM(
-        model="gemini-2.5-flash",
+        model="gemini-2.5-flash-preview-05-20",
         temperature=0.0,
     )
     raw_conversation = []
@@ -272,6 +272,7 @@ async def entrypoint(ctx: JobContext):
                         order_status.is_confirmed
                         and order_status.user_name
                         and order_status.user_phone
+                        and order_status.order_items
                     ):
                         if not order_finalized:
                             logger.info(
@@ -429,7 +430,7 @@ async def entrypoint(ctx: JobContext):
         agent=restaurant_agent,
         room=ctx.room,
         room_input_options=room_io.RoomInputOptions(
-            noise_cancellation=noise_cancellation.BVCTelephony(),
+            # noise_cancellation=noise_cancellation.BVCTelephony(),
         ),
     )
 
