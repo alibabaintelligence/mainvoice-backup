@@ -1,7 +1,7 @@
 {
   "restaurant_id": "todo_empanadas",
   "restaurant_name": "Todo Empanadas",
-  "combos" : [
+  "combos": [
     {
       "id": "combo_con_todo",
       "name": "Combo Con Todo (2 empanadas + papas + refresco)",
@@ -35,6 +35,32 @@
           "quantity": 1
         }
       ]
+    },
+    {
+      "id": "promocion_media_docena",
+      "name": "Promoción Media Docena",
+      "price": 291,
+      "description": "Incluye 6 empanadas a elegir",
+      "available_modifiers": [],
+      "required_components": [
+        {
+          "type": "empanada",
+          "quantity": 6
+        }
+      ]
+    },
+    {
+      "id": "promocion_12x10",
+      "name": "12x10 Empanadas",
+      "price": 540,
+      "description": "Pagas 10 y te llevas 12 empanadas a elegir",
+      "available_modifiers": [],
+      "required_components": [
+        {
+          "type": "empanada",
+          "quantity": 12
+        }
+      ]
     }
   ],
   "categories": [
@@ -52,6 +78,16 @@
           "id": "combo_goleador",
           "name": "Combo Goleador (2 empanadas + ensalada chica + refresco)",
           "price": 179
+        },
+        {
+          "id": "promocion_media_docena",
+          "name": "Promoción Media Docena",
+          "price": 291
+        },
+        {
+          "id": "promocion_12x10",
+          "name": "12x10 Empanadas",
+          "price": 540
         }
       ]
     },
@@ -233,6 +269,37 @@
           "description": "Empanada hecha con harina de coco y rellena de carne tradicional"
         }
       ]
+    },
+    {
+      "name": "Aderezos",
+      "id": "aderezos",
+      "items": [
+        {
+          "id": "aderezo_yogurt",
+          "name": "Aderezo de Yogurth",
+          "price": 20
+        },
+        {
+          "id": "aderezo_aguacate",
+          "name": "Aderezos de Aguacate 2 oz",
+          "price": 10
+        },
+        {
+          "id": "bolsa_chimi_picante",
+          "name": "Bolsa Chimi Picante",
+          "price": 10
+        },
+        {
+          "id": "bolsa_chimichurri",
+          "name": "Bolsa Chimichurri",
+          "price": 10
+        },
+        {
+          "id": "bolsa_chipotle",
+          "name": "Bolsa de Chipotle",
+          "price": 10
+        }
+      ]
     }
   ],
   "modifiers": [
@@ -245,8 +312,16 @@
           "name": "Coca Cola"
         },
         {
+          "id": "coca_cola_light",
+          "name": "Coca Cola Light"
+        },
+        {
           "id": "coca_cola_sin_azucar",
           "name": "Coca Cola Sin Azúcar"
+        },
+        {
+          "id": "manzana",
+          "name": "Joya de Manzana"
         },
         {
           "id": "sprite",

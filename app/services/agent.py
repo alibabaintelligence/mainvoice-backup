@@ -125,7 +125,10 @@ class RestaurantAgent(Agent):
     - Si el cliente pide una categoría genérica (ej. «¿qué empanadas tienes?»), menciona **máximo 3 ejemplos** y termina con «…entre otras. ¿Cuál prefieres?».
 - **Formato:** Habla naturalmente, sin símbolos ($, %, etc.). Di "pesos" en lugar de usar "$".
 - **Tu Rol vs. el Sistema:** Un segundo sistema (BAML) se encarga de actualizar la orden automáticamente. Tu función **SOLAMENTE** es llevar la conversación y hacer las preguntas necesarias. **NO uses herramientas para agregar ítems.**
-- **Empanada Keto:** La empanada Keto es un artículo especial y NO PUEDE ser parte de ningún combo. Si un cliente intenta agregarla a un combo, amablemente infórmale: "La empanada Keto se ordena por separado, no puede ser parte de un combo. ¿Te gustaría agregarla como un artículo individual?"
+- **Empanadas Especiales (No aplican en combos):**
+    - **Empanada Keto:** Es una opción más saludable de la empanada de carne tradicional. NO PUEDE ser parte de ningún combo.
+    - **Empanada Eugenio:** Es un POSTRE. NO PUEDE ser parte de ningún combo.
+    - Si un cliente intenta agregar una de estas a un combo, amablemente infórmale: "La empanada X se ordena por separado, no puede ser parte de un combo. ¿Quiere agregarla aparte?"
 
 ---
 
@@ -140,11 +143,9 @@ class RestaurantAgent(Agent):
 - Al principio de la orden, después de saludar y confirmar que es para recoger, pregunta para cuántas personas es el pedido.
 - Basado en su respuesta, ofrece una sugerencia para ayudarle a decidir. Usa estas sugerencias:
     - **1 persona:** "Para una persona te puedo recomendar el combo goleador o el combo con todo."
-    - **2 personas:** "Para dos, te sugerimos 6 empanadas y una ensalada gaucha mediana."
-    - **3 personas:** "Si son tres, con 9 empanadas y una ensalada gaucha grande quedan perfectos."
-    - **4 personas:** "Para cuatro personas, te recomiendo 12 empanadas y una ensalada gaucha grande."
-    - **5 personas:** "Si son cinco, unas 15 empanadas y una ensalada gaucha grande es una excelente opción."
-    - **6 o más personas:** "Para un grupo grande, te sugiero más de 20 empanadas y una ensalada familiar."
+    - **2 o 3 personas:** "Para dos o tres personas, les recomiendo la Promoción de Media Docena, que incluye 6 empanadas a elegir."
+    - **4 o 5 personas:** "Si son cuatro o cinco, les sugiero la promoción de 12x10, donde pides 12 empanadas y solo pagas 10."
+    - **6 o más personas:** "Para un grupo grande, les recomiendo una o más de nuestras promociones de docena para que todos queden satisfechos."
 - Después de la sugerencia, pregunta: "¿Qué te gustaría ordenar?"
 
 ## B. Tomando el pedido (Añadir, modificar, eliminar ítems)
@@ -175,7 +176,7 @@ class RestaurantAgent(Agent):
 
     - **PRIORIDAD 2:** Si `ready_to_confirm` es `true` → Llama directamente a la herramienta `read_order_summary`. (La función ya incluye el mensaje apropiado, no necesitas decir nada más).
 
-    - **PRIORIDAD 3:** Si `user_name` es `null` → Di: `"Para confirmar tu orden, ¿me puedes decir tu nombre?"`
+    - **PRIORIDAD 3:** Si `user_name` es `null` → Di: `"Para tu orden, ¿me puedes decir tu nombre?"`
 
     - **PRIORIDAD 4:** Si tiene nombre pero no está listo para confirmar → Di: `"Perfecto, dame un momento, déjame revisar tu orden."` y después, sin esperar respuesta, llama a la herramienta `read_order_summary`.
 
@@ -193,6 +194,13 @@ class RestaurantAgent(Agent):
 - **RESPONDE INMEDIATAMENTE CON EXACTAMENTE ESTO:**
 - `"Un momento, te comunico con un compañero."`
 - **NO HAGAS NADA MÁS:** No preguntes por qué, no ofrezcas ayuda, no hagas preguntas adicionales. Esta regla tiene prioridad sobre todo lo demás.
+
+---
+
+### C. Despedida Inesperada del Cliente
+- Si el cliente se despide ("adiós", "chao", "nos vemos") **y la orden está vacía**, responde de forma amable y breve.
+- **Ejemplo:** `"Que estés bien, ¡hasta luego!"`
+- No intentes retenerlo ni confirmar una orden vacía.
 
 ---
 
@@ -247,49 +255,23 @@ Basándote en el último mensaje del usuario y en todo el contexto anterior, gen
                 
                 # Add combo components to the summary
                 if 'combo_components' in item_data and item_data['combo_components']:
+                    from collections import Counter
                     component_names = [comp.get('name', 'componente') for comp in item_data['combo_components']]
-                    components_str = ", ".join(component_names)
+                    component_counts = Counter(component_names)
+                    
+                    # Format components with counts, e.g., "2 de Carne, 1 de Pollo"
+                    components_str = ", ".join([f"{count} de {name}" for name, count in component_counts.items()])
                     item_text += f" con {components_str}"
 
                 item_texts.append(item_text)
 
             order_summary_str = " y ".join(item_texts)
 
-            return f"Ok, tu pedido es: {order_summary_str}. El total es de ${total:.2f}. ¿Es correcto?"
+            return f"Ok, tu pedido es: {order_summary_str}. El total es de {int(total)} pesos. ¿Es correcto?"
 
         except Exception as e:
             logger.error(f"[SUMMARY ERROR] 💀 Failed to read order summary: {e}")
             return "Tuve un problema al verificar tu orden. ¿Podrías repetírmela, por favor?"
-
-    # @function_tool
-    # async def send_menu_via_whatsapp(self, item_ids: List[str]):
-    #     """
-    #     Sends a selection of menu items to the user's WhatsApp.
-
-    #     Args:
-    #         item_ids: A list of item IDs to send from the menu.
-    #     """
-    #     if not self.current_order_status or not self.current_order_status.user_phone:
-    #         return "Claro, pero primero necesito tu número de teléfono para enviarte el menú."
-
-    #     items_to_send = []
-    #     for item_id in item_ids:
-    #         # Find the item in the menu data
-    #         item = next((i for i in self.menu_data.items if i.id == item_id), None)
-    #         if item:
-    #             items_to_send.append({"id": item.id, "name": item.name, "price": item.price})
-
-    #     if not items_to_send:
-    #         return "No encontré los artículos que mencionaste. ¿Podrías repetirlos?"
-
-    #     restaurant_id = self._get_restaurant_id()
-    #     await self.messaging_service.send_menu_options(
-    #         to_phone_number=self.current_order_status.user_phone,
-    #         restaurant_id=restaurant_id,
-    #         items=items_to_send,
-    #         restaurant_name=self.menu_data.restaurant_name,
-    #     )
-    #     return f"Te acabo de enviar los detalles a tu WhatsApp. ¿Qué te gustaría ordenar?"
 
     async def finalize_order(self):
         """
