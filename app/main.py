@@ -2,10 +2,13 @@
 import sys
 import logging
 import threading
+import json
 from pathlib import Path
+from typing import Dict, Any
 
 import uvicorn
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel
 
 # Add the parent directory to the path so we can import from app
 sys.path.append(str(Path(__file__).parent.parent))
@@ -37,6 +40,9 @@ app = FastAPI(
     version="1.0.0",
 )
 
+# Pydantic model for menu validation
+class MenuUpdate(BaseModel):
+    menu_data: Dict[str, Any]
 
 @app.get("/")
 async def root():
@@ -49,6 +55,56 @@ async def root():
 async def health():
     """Health check endpoint."""
     return {"status": "healthy", "service": "restaurant-voice-assistant"}
+
+
+@app.post("/webhook/menu-update")
+async def update_menu(menu_update: MenuUpdate):
+    """
+    Webhook endpoint to receive new menu data and overwrite menu_data.json
+    
+    Expected payload:
+    {
+        "menu_data": {
+            "restaurant_id": "...",
+            "restaurant_name": "...",
+            "combos": [...],
+            "categories": [...],
+            "modifiers": [...]
+        }
+    }
+    """
+    try:
+        # Get the path to menu_data.json relative to the project root
+        menu_file_path = Path(__file__).parent.parent / "menu_data.json"
+        
+        # Validate that the menu data has required fields
+        required_fields = ["restaurant_id", "restaurant_name"]
+        for field in required_fields:
+            if field not in menu_update.menu_data:
+                raise HTTPException(
+                    status_code=400, 
+                    detail=f"Missing required field: {field}"
+                )
+        
+        # Write the new menu data to the file
+        with open(menu_file_path, 'w', encoding='utf-8') as f:
+            json.dump(menu_update.menu_data, f, indent=2, ensure_ascii=False)
+        
+        logger.info(f"Menu updated successfully via webhook. Restaurant: {menu_update.menu_data.get('restaurant_name', 'Unknown')}")
+        
+        return {
+            "status": "success",
+            "message": "Menu updated successfully",
+            "restaurant_name": menu_update.menu_data.get("restaurant_name"),
+            "timestamp": logging.Formatter().formatTime(logging.LogRecord("", 0, "", 0, "", (), None))
+        }
+        
+    except Exception as e:
+        logger.error(f"Error updating menu via webhook: {str(e)}")
+        raise HTTPException(
+            status_code=500,
+            detail=f"Failed to update menu: {str(e)}"
+        )
 
 
 def run_http_server():
