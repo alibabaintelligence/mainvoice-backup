@@ -148,7 +148,7 @@ async def entrypoint(ctx: JobContext):
     # )
 
     llm = google.LLM(
-        model="gemini-2.5-flash-preview-05-20",
+        model="gemini-2.5-flash",
         temperature=0.0,
     )
     raw_conversation = []

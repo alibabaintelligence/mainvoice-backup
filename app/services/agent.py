@@ -14,7 +14,7 @@ from rapidfuzz import process
 from ..models.order import CallState, OrderItem, ComboComponent
 from ..services.menu_matcher import MenuMatcher
 from ..services.order_validator import OrderValidator
-from ..services.messaging_service import MessagingService
+# from ..services.messaging_service import MessagingService
 from ..config.settings import WANSOFT_BACKEND_URL, WANSOFT_BUSINESS_ID
 from ..baml_client.async_client import b
 from ..baml_client.types import Menu, Conversation, OrderStatus
@@ -37,9 +37,10 @@ class RestaurantAgent(Agent):
         self.call_state = call_state
         self.validator = validator
         self.menu_matcher = MenuMatcher(menu_data)
-        self.messaging_service = MessagingService()
+        # self.messaging_service = MessagingService()
 
         self.participant_sid = None
+        self._order_finalized = False  # Flag to prevent duplicate finalization
 
         # BAML migration: store conversation and order status
         self.current_conversation: Optional[Conversation] = None
@@ -124,7 +125,8 @@ class RestaurantAgent(Agent):
     - Solo da detalles del menú si el cliente los pide específicamente.
     - Si el cliente pide una categoría genérica (ej. «¿qué empanadas tienes?»), menciona **máximo 3 ejemplos** y termina con «…entre otras. ¿Cuál prefieres?».
 - **Formato:** Habla naturalmente, sin símbolos ($, %, etc.). Di "pesos" en lugar de usar "$".
-- **Tu Rol vs. el Sistema:** Un segundo sistema (BAML) se encarga de actualizar la orden automáticamente. Tu función **SOLAMENTE** es llevar la conversación y hacer las preguntas necesarias. **NO uses herramientas para agregar ítems.**
+- **Tu Rol vs. el Sistema:** Un segundo sistema (BAML) se encarga de actualizar la orden automáticamente. Tu función **SOLAMENTE** es llevar la conversación y hacer las preguntas necesarias. **NUNCA JAMÁS uses herramientas para agregar, modificar o eliminar ítems (❌ add_item, ❌ add_item_to_order, ❌ modify_order). NO EXISTEN esas herramientas, EL OTRO SISTEMA ESCUCHANDO SE ENCARGA DE LLAMAR ESAS**
+- **PROHIBIDO:** NO uses add_item, add_item_to_order, modify_order o CUALQUIER otra herramienta. NO EXISTEN.
 - **Empanadas Especiales (No aplican en combos):**
     - **Empanada Keto:** Es una opción más saludable de la empanada de carne tradicional. NO PUEDE ser parte de ningún combo.
     - **Empanada Eugenio:** Es un POSTRE. NO PUEDE ser parte de ningún combo.
@@ -172,11 +174,11 @@ class RestaurantAgent(Agent):
 ## C. Finalizando el pedido (Proceso de Confirmación)
 - Cuando el cliente indique que ha terminado ("eso es todo", "sería todo", etc.), sigue estas reglas **EN ORDEN DE PRIORIDAD:**
 
-    - **PRIORIDAD 1:** Si `is_confirmed` es `true` → Di: `"¡Listo! En un momento empezamos tu orden. Si el teléfono desde el que nos marcas tiene WhatsApp, ahí te llegará tu ticket. ¡Gracias por tu preferencia!"`
+    - **PRIORIDAD 1:** Si `is_confirmed` es `true` → Llama a la herramienta `finalize_order_tool` y di: `"¡Listo! En un momento empezamos tu orden. Si el teléfono desde el que nos marcas tiene WhatsApp, ahí te llegará tu ticket. ¡Gracias por tu preferencia!"`
 
-    - **PRIORIDAD 2:** Si `ready_to_confirm` es `true` → Llama directamente a la herramienta `read_order_summary`. (La función ya incluye el mensaje apropiado, no necesitas decir nada más).
+    - **PRIORIDAD 2:** Si `user_name` es `null` → Di: `"Para tu orden, ¿me puedes decir tu nombre?"`
 
-    - **PRIORIDAD 3:** Si `user_name` es `null` → Di: `"Para tu orden, ¿me puedes decir tu nombre?"`
+    - **PRIORIDAD 3:** Si `ready_to_confirm` es `true` → Llama directamente a la herramienta `read_order_summary`. (La función ya incluye el mensaje apropiado, no necesitas decir nada más).
 
     - **PRIORIDAD 4:** Si tiene nombre pero no está listo para confirmar → Di: `"Perfecto, dame un momento, déjame revisar tu orden."` y después, sin esperar respuesta, llama a la herramienta `read_order_summary`.
 
@@ -221,6 +223,26 @@ Basándote en el último mensaje del usuario y en todo el contexto anterior, gen
 **SIEMPRE RESPONDE EN LENGUAJE NATURAL Y BREVE, NO AGREGUES PENSAMIENTO.**
         """
 
+    @function_tool
+    async def finalize_order_tool(self):
+        """
+        Finalizes the order immediately when the user confirms.
+        Call this when the user explicitly confirms the order after hearing the summary.
+        """
+        # Launch finalization in background - don't wait for it
+        asyncio.create_task(self._async_finalize())
+        # Return immediately so the agent doesn't wait
+        return ""
+    
+    async def _async_finalize(self):
+        """Background task to finalize the order without blocking the agent."""
+        try:
+            logger.info("🚀 [BACKGROUND] Starting order finalization...")
+            await self.finalize_order()
+            logger.info("✅ [BACKGROUND] Order finalized successfully")
+        except Exception as e:
+            logger.error(f"❌ [BACKGROUND] Failed to finalize order: {e}")
+    
     @function_tool
     async def read_order_summary(self):
         """
@@ -277,6 +299,14 @@ Basándote en el último mensaje del usuario y en todo el contexto anterior, gen
         """
         Finaliza la orden, envía la orden al backend de Wansoft y guarda la orden en un archivo.
         """
+        # Check if already finalized to prevent duplicates
+        if hasattr(self, '_order_finalized') and self._order_finalized:
+            logger.warning("⚠️ Order already finalized, skipping duplicate finalization")
+            return "Order already finalized"
+        
+        # Mark as finalized immediately to prevent race conditions
+        self._order_finalized = True
+        
         try:
             validation_result = await self.validator.validate_order(
                 self.current_order_status
@@ -299,6 +329,7 @@ Basándote en el último mensaje del usuario y en todo el contexto anterior, gen
                     # Restructure payload for new Wansoft backend format
                     wansoft_payload = {
                         "business_id": WANSOFT_BUSINESS_ID,
+                        "send_whatsapp": True,
                         "agent_order": {
                             "order_type": validated_order["order_type"],
                             "notes": validated_order["notes"],
@@ -324,41 +355,41 @@ Basándote en el último mensaje del usuario y en todo el contexto anterior, gen
                     logger.error(f"🚨 Error al enviar orden al backend de Wansoft: {e}")
                     return f"Tu orden fue confirmada pero no se pudo enviar al punto de venta, no fue tu culpa no te preocupes, lo arreglaremos."
 
-                # Send confirmed order via messaging service
-                if self.current_order_status and self.current_order_status.user_phone:
-                    # Format items for WhatsApp
-                    items_list = validated_order.get("items", [])
-                    items_text_list = []
-                    item_name_map = {i.id: i.name for cat in self.menu_data.categories for i in cat.items}
-                    item_name_map.update({c.id: c.name for c in self.menu_data.combos})
-                    for item_data in items_list or []:
-                        quantity = int(item_data.get("quantity", 1))
-                        item_id = item_data.get("item_id")
-                        name = item_name_map.get(item_id, "un artículo desconocido")
-                        notes = item_data.get("notes")
-                        combo_components = item_data.get("combo_components")
+                # # Send confirmed order via messaging service
+                # if self.current_order_status and self.current_order_status.user_phone:
+                #     # Format items for WhatsApp
+                #     items_list = validated_order.get("items", [])
+                #     items_text_list = []
+                #     item_name_map = {i.id: i.name for cat in self.menu_data.categories for i in cat.items}
+                #     item_name_map.update({c.id: c.name for c in self.menu_data.combos})
+                #     for item_data in items_list or []:
+                #         quantity = int(item_data.get("quantity", 1))
+                #         item_id = item_data.get("item_id")
+                #         name = item_name_map.get(item_id, "un artículo desconocido")
+                #         notes = item_data.get("notes")
+                #         combo_components = item_data.get("combo_components")
 
-                        item_text = f"{quantity}x {name}"
-                        if combo_components:
-                            component_texts = []
-                            for comp in combo_components:
-                                comp_name = comp.get("name", "componente desconocido")
-                                component_texts.append(f"- {comp_name}")
-                            item_text += "\n" + "\n".join(component_texts)
+                #         item_text = f"{quantity}x {name}"
+                #         if combo_components:
+                #             component_texts = []
+                #             for comp in combo_components:
+                #                 comp_name = comp.get("name", "componente desconocido")
+                #                 component_texts.append(f"- {comp_name}")
+                #             item_text += "\n" + "\n".join(component_texts)
 
-                        if notes:
-                            item_text += f" (Nota: {notes})"
-                        items_text_list.append(item_text)
-                    items_text_payload = ", ".join(items_text_list)
+                #         if notes:
+                #             item_text += f" (Nota: {notes})"
+                #         items_text_list.append(item_text)
+                #     items_text_payload = ", ".join(items_text_list)
 
-                    await self.messaging_service.send_confirmed_order_manual(
-                        to_phone_number=self.current_order_status.user_phone,
-                        restaurant_name=self.menu_data.restaurant_name,
-                        order_id=validated_order.get("order_id", "N/A"),
-                        items_text=items_text_payload,
-                        total=total,
-                        order_type="pickup",
-                    )
+                #     await self.messaging_service.send_confirmed_order_manual(
+                #         to_phone_number=self.current_order_status.user_phone,
+                #         restaurant_name=self.menu_data.restaurant_name,
+                #         order_id=validated_order.get("order_id", "N/A"),
+                #         items_text=items_text_payload,
+                #         total=total,
+                #         order_type="pickup",
+                #     )
 
                 return f"¡Listo! En un momento empezamos tu orden. Si el teléfono desde el que nos marcas tiene WhatsApp, ahí te llegará tu ticket. ¡Gracias por tu preferencia!"
             else:
@@ -366,10 +397,14 @@ Basándote en el último mensaje del usuario y en todo el contexto anterior, gen
                 logger.warning(
                     f"[CONFIRMATION] 🚫🚫🚫 Validation failed with errors: {errors}"
                 )
+                # Reset flag since validation failed and order wasn't actually finalized
+                self._order_finalized = False
                 return f"Espera, hay un problema: {'; '.join(errors)}. ¿Me ayudas a arreglarlo?"
 
         except Exception as e:
             logger.error(f"[CONFIRMATION ERROR] 💀💀💀 Order confirmation failed: {e}")
+            # Reset flag on error to allow retry
+            self._order_finalized = False
             return f"Déjame ver... parece que hay un problema con el sistema {e}. ¿Te repito tu orden?"
 
     async def _log_confirmed_order(self, validated_order: Dict[str, Any]) -> None:
