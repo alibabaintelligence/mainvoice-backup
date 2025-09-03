@@ -4,11 +4,13 @@ import logging
 import threading
 import json
 from pathlib import Path
-from typing import Dict, Any
+from typing import Dict, Any, Optional
+from datetime import datetime
+import pytz
 
 import uvicorn
 from fastapi import FastAPI, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 # Add the parent directory to the path so we can import from app
 sys.path.append(str(Path(__file__).parent.parent))
@@ -43,6 +45,32 @@ app = FastAPI(
 # Pydantic model for menu validation
 class MenuUpdate(BaseModel):
     menu_data: Dict[str, Any]
+
+class AgentStatusUpdate(BaseModel):
+    agent_on_service: bool
+
+class ScheduleTime(BaseModel):
+    start: Optional[str] = Field(None, pattern=r"^(2[0-3]|[01]?[0-9]):([0-5]?[0-9])$")
+    end: Optional[str] = Field(None, pattern=r"^(2[0-3]|[01]?[0-9]):([0-5]?[0-9])$")
+
+class ScheduleUpdate(BaseModel):
+    timezone: str
+    schedule: Dict[str, ScheduleTime]
+
+def get_settings_path():
+    return Path(__file__).parent.parent / "settings.json"
+
+def read_settings():
+    settings_path = get_settings_path()
+    if not settings_path.exists():
+        raise HTTPException(status_code=500, detail="Settings file not found")
+    with open(settings_path, 'r') as f:
+        return json.load(f)
+
+def write_settings(settings: Dict[str, Any]):
+    settings_path = get_settings_path()
+    with open(settings_path, 'w') as f:
+        json.dump(settings, f, indent=2)
 
 @app.get("/")
 async def root():
@@ -105,6 +133,64 @@ async def update_menu(menu_update: MenuUpdate):
             status_code=500,
             detail=f"Failed to update menu: {str(e)}"
         )
+
+@app.get("/status")
+async def get_status():
+    """Get the current agent status, schedule, and time."""
+    settings = read_settings()
+    tz_str = settings.get("timezone", "UTC")
+    try:
+        tz = pytz.timezone(tz_str)
+    except pytz.UnknownTimeZoneError:
+        raise HTTPException(status_code=400, detail=f"Unknown timezone: {tz_str}")
+
+    now = datetime.now(tz)
+    current_day = now.strftime("%A").lower()
+    current_time = now.strftime("%H:%M")
+
+    schedule = settings.get("schedule", {})
+    day_schedule = schedule.get(current_day)
+
+    is_within_schedule = False
+    if day_schedule and day_schedule.get("start") and day_schedule.get("end"):
+        if day_schedule["start"] <= current_time < day_schedule["end"]:
+            is_within_schedule = True
+
+    agent_on_service = settings.get("agent_on_service", True)
+    agent_is_active = agent_on_service and is_within_schedule
+
+    return {
+        "agent_on_service": agent_on_service,
+        "store_open": is_within_schedule,
+        "agent_is_active": agent_is_active,
+        "current_time": now.isoformat(),
+        "schedule": schedule,
+    }
+
+@app.post("/webhook/agent-status")
+async def update_agent_status(status_update: AgentStatusUpdate):
+    """Manually turn the agent on or off."""
+    settings = read_settings()
+    settings["agent_on_service"] = status_update.agent_on_service
+    write_settings(settings)
+    logger.info(f"Agent on service status updated to: {status_update.agent_on_service}")
+    return {"status": "success", "agent_on_service": status_update.agent_on_service}
+
+@app.post("/webhook/schedule")
+async def update_schedule(schedule_update: ScheduleUpdate):
+    """Update the agent's schedule and timezone."""
+    try:
+        pytz.timezone(schedule_update.timezone)
+    except pytz.UnknownTimeZoneError:
+        raise HTTPException(status_code=400, detail=f"Unknown timezone: {schedule_update.timezone}")
+
+    settings = read_settings()
+    settings["timezone"] = schedule_update.timezone
+    settings["schedule"] = {day: times.dict() for day, times in schedule_update.schedule.items()}
+    write_settings(settings)
+    logger.info(f"Agent schedule updated. Timezone: {schedule_update.timezone}")
+    return {"status": "success", "message": "Schedule updated successfully"}
+
 
 
 def run_http_server():

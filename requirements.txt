@@ -17,6 +17,7 @@ httpx
 fastapi
 uvicorn
 unidecode
+pytz
 
 baml-py
 google-cloud-storage>=2.10.0

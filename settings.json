@@ -1,0 +1,13 @@
+{
+  "agent_on_service": true,
+  "timezone": "America/Mexico_City",
+  "schedule": {
+    "monday": { "start": "11:00", "end": "21:00" },
+    "tuesday": { "start": "11:00", "end": "21:00" },
+    "wednesday": { "start": "11:00", "end": "21:00" },
+    "thursday": { "start": "11:00", "end": "21:00" },
+    "friday": { "start": "11:00", "end": "21:00" },
+    "saturday": { "start": "11:00", "end": "21:00" },
+    "sunday": { "start": "11:00", "end": "21:00" }
+  }
+}

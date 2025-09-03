@@ -5,10 +5,15 @@ import logging
 import time
 from pathlib import Path
 from datetime import datetime
+import pytz
+
 from ..baml_client.sync_client import b
 from ..baml_client.types import Menu, OrderStatus, Conversation, Message
 from app.baml_client.config import set_log_level
-from app.services.admin_portal import send_call_to_admin_portal, complete_call_to_admin_portal
+from app.services.admin_portal import (
+    send_call_to_admin_portal,
+    complete_call_to_admin_portal,
+)
 
 set_log_level("WARN")
 
@@ -54,6 +59,42 @@ from ..config.settings import (
 logger = logging.getLogger(__name__)
 
 
+def get_settings_path():
+    return Path(__file__).parent.parent.parent / "settings.json"
+
+
+def get_agent_status():
+    try:
+        with open(get_settings_path(), "r") as f:
+            settings = json.load(f)
+    except FileNotFoundError:
+        return True, None  # Default to active if settings file not found
+
+    # Check manual override first
+    if not settings.get("agent_on_service", True):
+        return False, "agent_off_service"
+
+    # Check schedule
+    tz_str = settings.get("timezone", "America/Mexico_City")
+    try:
+        tz = pytz.timezone(tz_str)
+    except pytz.UnknownTimeZoneError:
+        return True, None  # Default to active if timezone is invalid
+
+    now = datetime.now(tz)
+    current_day = now.strftime("%A").lower()
+    current_time = now.strftime("%H:%M")
+
+    schedule = settings.get("schedule", {})
+    day_schedule = schedule.get(current_day)
+
+    if day_schedule and day_schedule.get("start") and day_schedule.get("end"):
+        if not (day_schedule["start"] <= current_time < day_schedule["end"]):
+            return False, "store_closed_schedule"
+
+    return True, None
+
+
 def prewarm(proc: JobProcess):
     """Prewarm function to initialize components before the agent starts."""
     proc.userdata["vad"] = silero.VAD.load(**VAD_CONFIG)
@@ -64,10 +105,34 @@ async def entrypoint(ctx: JobContext):
     call_id = ctx.room.name.split("-")[-1]  # Extract short ID for logging
     logger.info(f"📞 NEW SESSION [{call_id}]")
 
+    agent_is_active, reason = get_agent_status()
+    if not agent_is_active:
+        logger.info(f"Agent is not active: {reason}")
+        session = AgentSession(
+            allow_interruptions=False,
+            tts=elevenlabs.TTS(
+                voice_id="tTQzD8U9VSnJgfwC6HbY",
+                model="eleven_flash_v2_5",
+                voice_settings=elevenlabs.VoiceSettings(
+                    stability=0.8,
+                    similarity_boost=0.75,
+                    speed=1.08,
+                ),
+            ),
+        )
+        await session.say(
+            text="Todo Empanadas Magma Towers ahora está cerrado, gracias por su preferencia.",
+            allow_interruptions=False,
+        )
+        # Use proper LiveKit shutdown method instead of session.close()
+        ctx.shutdown(reason="Store is closed")
+        return
+
     # Load menu data - OPTION 1: Use pre-parsed data (recommended)
     try:
         # Import the pre-parsed menu data instead of parsing every time
         from parsed_menu_data import menu_data
+
         logger.info("Loaded pre-parsed menu for %s", menu_data.restaurant_name)
     except ImportError:
         # Fallback: Parse menu data from JSON (original method)
@@ -152,9 +217,11 @@ async def entrypoint(ctx: JobContext):
         temperature=0.0,
     )
     raw_conversation = []
-    prev_order_status = OrderStatus(is_confirmed=False, transfer_request=False, ready_to_confirm=False)
+    prev_order_status = OrderStatus(
+        is_confirmed=False, transfer_request=False, ready_to_confirm=False
+    )
     order_finalized = False  # Track if order has been finalized to prevent duplicates
-    transfer_attempted = False # Track if a transfer has been attempted
+    transfer_attempted = False  # Track if a transfer has been attempted
 
     # llm = openai.LLM(
     #     model="gpt-4o-mini",
@@ -180,7 +247,7 @@ async def entrypoint(ctx: JobContext):
             stability=0.8,
             similarity_boost=0.75,
             speed=1.08,
-        )
+        ),
     )
 
     # VAD configuration
@@ -204,6 +271,7 @@ async def entrypoint(ctx: JobContext):
     # Add event listener for conversation tracking
     def on_conversation_item_added(event):
         """Called when a conversation item is added to the chat history."""
+
         async def process_conversation_item():
             nonlocal prev_order_status, order_finalized, transfer_attempted
             try:
@@ -225,7 +293,7 @@ async def entrypoint(ctx: JobContext):
                     # logger.info(restaurant_agent.call_state.get_summary())
                     logger.info(f"🤖 Assistant said: {text_content}")
                     restaurant_agent.log_conversation_turn("assistant", text_content)
-                    
+
                     # Run BAML in background to avoid blocking audio
                     order_status = await asyncio.to_thread(
                         b.GenerateOrder,
@@ -237,37 +305,48 @@ async def entrypoint(ctx: JobContext):
                         conversation, order_status
                     )
 
-                    logger.info(f"📋 BAML Order Status: {order_status.model_dump_json()}")
-                    
+                    logger.info(
+                        f"📋 BAML Order Status: {order_status.model_dump_json()}"
+                    )
+
                     # Check for transfer requests
-                    if hasattr(order_status, 'transfer_request') and order_status.transfer_request and not transfer_attempted:
+                    if (
+                        hasattr(order_status, "transfer_request")
+                        and order_status.transfer_request
+                        and not transfer_attempted
+                    ):
                         logger.info(f"🔄 TRANSFER REQUEST DETECTED")
-                        transfer_attempted = True # Set flag to prevent re-triggering
-                        
+                        transfer_attempted = True  # Set flag to prevent re-triggering
+
                         # Use a simple transfer message without asking for reason
-                        message = 'Un momento, te comunico con un compañero.'
-                        
+                        message = "Un momento, te comunico con un compañero."
+
                         # Execute the transfer function and get the response message
                         try:
                             transfer_response = await restaurant_agent.transfer_call(
-                                reason='customer_request',
-                                message_to_customer=message
+                                reason="customer_request", message_to_customer=message
                             )
                             # Send the transfer response to the user (e.g., phone number for web clients)
                             if transfer_response:
-                                logger.info(f"📢 Sending transfer response to user: {transfer_response}")
-                                await session.generate_reply(instructions=f"Di exactamente esto al cliente: {transfer_response}")
-                            
+                                logger.info(
+                                    f"📢 Sending transfer response to user: {transfer_response}"
+                                )
+                                await session.generate_reply(
+                                    instructions=f"Di exactamente esto al cliente: {transfer_response}"
+                                )
+
                             # Reset transfer_request to prevent re-triggering
                             order_status.transfer_request = False
                             prev_order_status = order_status
-                            logger.info("✅ Transfer handled, reset transfer_request to False")
+                            logger.info(
+                                "✅ Transfer handled, reset transfer_request to False"
+                            )
                         except Exception as e:
                             logger.error(f"Transfer failed: {e}")
                             # Reset even on failure to prevent infinite loop
                             order_status.transfer_request = False
                             prev_order_status = order_status
-                    
+
                     elif (
                         order_status.is_confirmed
                         and order_status.user_name
@@ -279,8 +358,10 @@ async def entrypoint(ctx: JobContext):
                                 "🎉 Order confirmed: %s", order_status.model_dump_json()
                             )
                             asyncio.create_task(restaurant_agent.finalize_order())
-                            order_finalized = True # Mark order as finalized to prevent duplicates
-                            
+                            order_finalized = (
+                                True  # Mark order as finalized to prevent duplicates
+                            )
+
                             # Reset order to empty state after confirmation
                             prev_order_status = OrderStatus(
                                 is_confirmed=False,
@@ -299,34 +380,35 @@ async def entrypoint(ctx: JobContext):
 
             except Exception as e:
                 logger.debug(f"Error processing conversation item: {e}")
-        
+
         # Create task to run async processing
         asyncio.create_task(process_conversation_item())
 
     def on_session_close(event):
         """Called when the session closes."""
+
         async def handle_session_close():
             logger.info(f"Session closing...")
-            
+
             # Save conversation log when call ends
             conversation_data = await restaurant_agent.save_conversation_log(call_id)
             if restaurant_agent.participant_sid is not None:
                 try:
                     result_uid = await asyncio.wait_for(
-                        admin_portal_tasks[restaurant_agent.participant_sid],
-                        timeout=1
+                        admin_portal_tasks[restaurant_agent.participant_sid], timeout=1
                     )
                 except asyncio.TimeoutError:
                     result_uid = None
-                
+
                 if result_uid is not None:
-                    asyncio.create_task(complete_call_to_admin_portal(
-                        uid=result_uid,
-                        content=conversation_data
-                    ))
+                    asyncio.create_task(
+                        complete_call_to_admin_portal(
+                            uid=result_uid, content=conversation_data
+                        )
+                    )
 
             logger.info(f"Call {call_id} ended - conversation saved")
-            
+
             # Stop recording if it was started
             if egress_id and RECORDING_CONFIG["enabled"]:
                 logger.info(f"🎙️ Stopping recording for session {call_id}...")
@@ -337,88 +419,125 @@ async def entrypoint(ctx: JobContext):
                         api_key=LIVEKIT_CONFIG["api_key"],
                         api_secret=LIVEKIT_CONFIG["api_secret"],
                     )
-                    
+
                     logger.info(f"   - Sending stop request for egress ID: {egress_id}")
-                    await livekit_api.egress.stop_egress(api.StopEgressRequest(egress_id=egress_id))
+                    await livekit_api.egress.stop_egress(
+                        api.StopEgressRequest(egress_id=egress_id)
+                    )
                     logger.info(f"🛑✅ Recording STOPPED successfully")
-                    
+
                 except Exception as e:
                     logger.error(f"❌ Failed to stop recording: {e}")
                     if "EGRESS_FAILED" in str(e):
                         logger.info(f"   - Egress had already failed, no need to stop")
                     else:
-                        logger.error(f"   - Recording may still be running in background")
+                        logger.error(
+                            f"   - Recording may still be running in background"
+                        )
                 finally:
                     # Always close the API client
                     if livekit_api:
                         await livekit_api.aclose()
-                    
+
                 # Save recording metadata (only if egress was successfully started)
                 if recording_service and egress_id:
-                    call_duration = restaurant_agent.call_state.conversation_log[-1]["elapsed_time"] if restaurant_agent.call_state.conversation_log else 0
-                    
+                    call_duration = (
+                        restaurant_agent.call_state.conversation_log[-1]["elapsed_time"]
+                        if restaurant_agent.call_state.conversation_log
+                        else 0
+                    )
+
                     # Calculate expected file path
                     from datetime import datetime
+
                     recording_format = RECORDING_CONFIG["format"]
                     file_extension = "ogg" if recording_format == "ogg" else "mp4"
                     now = datetime.now()
                     expected_filepath = f"recordings/{now.year}/{now.month:02d}/{now.day:02d}/call_{call_id}_{now.strftime('%H%M%S')}.{file_extension}"
-                    
+
                     metadata = {
                         "session_id": call_id,
                         "room_name": ctx.room.name,
                         "restaurant": menu_data.restaurant_name,
                         "duration": call_duration,
                         "duration_formatted": f"{int(call_duration//60)}:{int(call_duration%60):02d}",
-                        "customer_name": restaurant_agent.current_order_status.user_name if restaurant_agent.current_order_status else None,
-                        "customer_phone": restaurant_agent.current_order_status.user_phone if restaurant_agent.current_order_status else None,
+                        "customer_name": (
+                            restaurant_agent.current_order_status.user_name
+                            if restaurant_agent.current_order_status
+                            else None
+                        ),
+                        "customer_phone": (
+                            restaurant_agent.current_order_status.user_phone
+                            if restaurant_agent.current_order_status
+                            else None
+                        ),
                         "egress_id": egress_id,
                         "storage_provider": CLOUD_STORAGE_CONFIG["provider"],
                         "bucket": CLOUD_STORAGE_CONFIG["gcs"]["bucket_name"],
                         "expected_file": expected_filepath,
                     }
-                    
+
                     logger.info(f"📊 📊 📊 RECORDING SUMMARY 📊 📊 📊")
                     logger.info(f"   📞 Call ID: {call_id}")
                     logger.info(f"   ⏱️  Duration: {metadata['duration_formatted']}")
-                    logger.info(f"   👤 Customer: {metadata['customer_name'] or 'Unknown'}")
+                    logger.info(
+                        f"   👤 Customer: {metadata['customer_name'] or 'Unknown'}"
+                    )
                     logger.info(f"   🗂️  Egress ID: {egress_id}")
                     logger.info(f"")
                     logger.info(f"🎯 🎯 🎯 FILE LOCATION INFO 🎯 🎯 🎯")
                     logger.info(f"   📦 Bucket: {metadata['bucket']}")
                     logger.info(f"   📄 Expected file: {expected_filepath}")
-                    logger.info(f"   🌐 Full GCS URL: gs://{metadata['bucket']}/{expected_filepath}")
+                    logger.info(
+                        f"   🌐 Full GCS URL: gs://{metadata['bucket']}/{expected_filepath}"
+                    )
                     logger.info(f"")
                     logger.info(f"⏳ ⏳ ⏳ NEXT STEPS ⏳ ⏳ ⏳")
                     logger.info(f"   1. Wait 30-60 seconds for LiveKit processing")
-                    logger.info(f"   2. Check GCS bucket: gsutil ls gs://{metadata['bucket']}/recordings/")
-                    logger.info(f"   3. If file missing after 5 min, check LiveKit Dashboard")
-                    logger.info(f"   4. LiveKit Dashboard may be SLOW to update status!")
+                    logger.info(
+                        f"   2. Check GCS bucket: gsutil ls gs://{metadata['bucket']}/recordings/"
+                    )
+                    logger.info(
+                        f"   3. If file missing after 5 min, check LiveKit Dashboard"
+                    )
+                    logger.info(
+                        f"   4. LiveKit Dashboard may be SLOW to update status!"
+                    )
                     logger.info(f"")
-                    
+
                     # Try to check if file exists (async task to not block)
                     async def check_file_later():
                         import asyncio
+
                         await asyncio.sleep(30)  # Wait 30 seconds
                         try:
                             from google.cloud import storage
+
                             client = storage.Client()
-                            bucket = client.bucket(metadata['bucket'])
+                            bucket = client.bucket(metadata["bucket"])
                             blob = bucket.blob(expected_filepath)
                             if blob.exists():
-                                logger.info(f"🎉 🎉 🎉 RECORDING FOUND IN GCS! 🎉 🎉 🎉")
-                                logger.info(f"   📄 File: gs://{metadata['bucket']}/{expected_filepath}")
+                                logger.info(
+                                    f"🎉 🎉 🎉 RECORDING FOUND IN GCS! 🎉 🎉 🎉"
+                                )
+                                logger.info(
+                                    f"   📄 File: gs://{metadata['bucket']}/{expected_filepath}"
+                                )
                                 logger.info(f"   📏 Size: {blob.size} bytes")
                             else:
                                 logger.warning(f"⚠️ ⚠️ ⚠️ FILE NOT FOUND YET ⚠️ ⚠️ ⚠️")
-                                logger.warning(f"   📄 Expected: gs://{metadata['bucket']}/{expected_filepath}")
-                                logger.warning(f"   ⏰ May still be processing... check again later")
+                                logger.warning(
+                                    f"   📄 Expected: gs://{metadata['bucket']}/{expected_filepath}"
+                                )
+                                logger.warning(
+                                    f"   ⏰ May still be processing... check again later"
+                                )
                         except Exception as e:
                             logger.error(f"❌ Failed to check GCS: {e}")
-                    
+
                     # Start background file check
                     asyncio.create_task(check_file_later())
-        
+
         asyncio.create_task(handle_session_close())
 
     # Use the conversation_item_added event for cleaner tracking
@@ -437,16 +556,18 @@ async def entrypoint(ctx: JobContext):
     # Initialize recording if enabled
     egress_id = None
     recording_service = None
-    
+
     if RECORDING_CONFIG["enabled"]:
         logger.info("🎙️ Recording is ENABLED - Initializing recording service...")
         try:
             # Initialize storage provider
             if CLOUD_STORAGE_CONFIG["provider"] == "gcs":
-                logger.info(f"📦 Connecting to Google Cloud Storage bucket: {CLOUD_STORAGE_CONFIG['gcs']['bucket_name']}")
+                logger.info(
+                    f"📦 Connecting to Google Cloud Storage bucket: {CLOUD_STORAGE_CONFIG['gcs']['bucket_name']}"
+                )
                 storage_provider = GoogleCloudStorageProvider(
                     bucket_name=CLOUD_STORAGE_CONFIG["gcs"]["bucket_name"],
-                    credentials_path=CLOUD_STORAGE_CONFIG["gcs"]["credentials_path"]
+                    credentials_path=CLOUD_STORAGE_CONFIG["gcs"]["credentials_path"],
                 )
                 logger.info("✅ Successfully connected to GCS")
             elif CLOUD_STORAGE_CONFIG["provider"] == "s3":
@@ -456,10 +577,10 @@ async def entrypoint(ctx: JobContext):
                 # )
                 logger.warning("⚠️ AWS S3 not implemented yet, disabling recording")
                 RECORDING_CONFIG["enabled"] = False
-            
+
             if RECORDING_CONFIG["enabled"]:
                 recording_service = CallRecordingService(storage_provider)
-                
+
                 # Start LiveKit Egress recording
                 logger.info("🔌 Connecting to LiveKit Egress service...")
                 livekit_api = LiveKitAPI(
@@ -467,92 +588,121 @@ async def entrypoint(ctx: JobContext):
                     api_key=LIVEKIT_CONFIG["api_key"],
                     api_secret=LIVEKIT_CONFIG["api_secret"],
                 )
-                
+
                 # Configure room composite recording
                 now = datetime.now()
                 recording_format = RECORDING_CONFIG["format"]
                 file_extension = "ogg" if recording_format == "ogg" else "mp4"
                 filepath = f"recordings/{now.year}/{now.month:02d}/{now.day:02d}/call_{call_id}_{now.strftime('%H%M%S')}.{file_extension}"
-                
+
                 logger.info(f"📝 Recording configuration:")
                 logger.info(f"   - Room: {ctx.room.name}")
-                logger.info(f"   - Format: {recording_format.upper()} {'(Opus codec)' if recording_format == 'ogg' else '(AAC codec)'}")
+                logger.info(
+                    f"   - Format: {recording_format.upper()} {'(Opus codec)' if recording_format == 'ogg' else '(AAC codec)'}"
+                )
                 logger.info(f"   - Path: {filepath}")
                 logger.info(f"   - Storage: {CLOUD_STORAGE_CONFIG['provider'].upper()}")
-                
+
                 # Select file type based on format
                 if recording_format == "ogg":
-                    file_type = api.EncodedFileType.Value('OGG')
+                    file_type = api.EncodedFileType.Value("OGG")
                 else:  # mp4
-                    file_type = api.EncodedFileType.Value('MP4')
-                
+                    file_type = api.EncodedFileType.Value("MP4")
+
                 # Configure file output - try without GCP config first to test basic recording
                 file_output = api.EncodedFileOutput(
                     filepath=filepath,
                     file_type=file_type,
                 )
-                
+
                 # Add GCP upload after creation (if the constructor method doesn't work)
                 if CLOUD_STORAGE_CONFIG["provider"] == "gcs":
                     try:
-                        gcp_config = api.GCPUpload(bucket=CLOUD_STORAGE_CONFIG["gcs"]["bucket_name"])
-                        
+                        gcp_config = api.GCPUpload(
+                            bucket=CLOUD_STORAGE_CONFIG["gcs"]["bucket_name"]
+                        )
+
                         # If credentials path is specified, read and include them
                         if CLOUD_STORAGE_CONFIG["gcs"]["credentials_path"]:
-                            with open(CLOUD_STORAGE_CONFIG["gcs"]["credentials_path"], 'r') as f:
+                            with open(
+                                CLOUD_STORAGE_CONFIG["gcs"]["credentials_path"], "r"
+                            ) as f:
                                 credentials_json = f.read()
                             gcp_config.credentials = credentials_json
-                            logger.info(f"📋 Using service account credentials from: {CLOUD_STORAGE_CONFIG['gcs']['credentials_path']}")
+                            logger.info(
+                                f"📋 Using service account credentials from: {CLOUD_STORAGE_CONFIG['gcs']['credentials_path']}"
+                            )
                         else:
-                            logger.warning(f"⚠️ No credentials path specified - LiveKit server must have default GCP credentials")
-                        
+                            logger.warning(
+                                f"⚠️ No credentials path specified - LiveKit server must have default GCP credentials"
+                            )
+
                         file_output.gcp.CopyFrom(gcp_config)
-                        logger.info(f"✅ GCP upload configured for bucket: {CLOUD_STORAGE_CONFIG['gcs']['bucket_name']}")
+                        logger.info(
+                            f"✅ GCP upload configured for bucket: {CLOUD_STORAGE_CONFIG['gcs']['bucket_name']}"
+                        )
                     except Exception as e:
-                        logger.warning(f"⚠️ Failed to configure GCP upload, recording locally only: {e}")
+                        logger.warning(
+                            f"⚠️ Failed to configure GCP upload, recording locally only: {e}"
+                        )
                         logger.info(f"   File will be saved to LiveKit server storage")
-                
+
                 # Create egress request
                 req = api.RoomCompositeEgressRequest(
                     room_name=ctx.room.name,
                     audio_only=True,
                     file_outputs=[file_output],
                 )
-                
+
                 # Start recording
                 logger.info("🚀 Starting LiveKit Egress recording...")
                 logger.info(f"📋 EGRESS REQUEST DETAILS:")
                 logger.info(f"   - Room: {ctx.room.name}")
                 logger.info(f"   - File path: {filepath}")
                 logger.info(f"   - File type: {recording_format.upper()}")
-                logger.info(f"   - GCS bucket: {CLOUD_STORAGE_CONFIG['gcs']['bucket_name']}")
-                logger.info(f"   - Full GCS path: gs://{CLOUD_STORAGE_CONFIG['gcs']['bucket_name']}/{filepath}")
-                logger.info(f"   - Credentials: {'✅ LOADED' if CLOUD_STORAGE_CONFIG['gcs']['credentials_path'] else '❌ NOT SET'}")
-                
+                logger.info(
+                    f"   - GCS bucket: {CLOUD_STORAGE_CONFIG['gcs']['bucket_name']}"
+                )
+                logger.info(
+                    f"   - Full GCS path: gs://{CLOUD_STORAGE_CONFIG['gcs']['bucket_name']}/{filepath}"
+                )
+                logger.info(
+                    f"   - Credentials: {'✅ LOADED' if CLOUD_STORAGE_CONFIG['gcs']['credentials_path'] else '❌ NOT SET'}"
+                )
+
                 try:
                     import time
+
                     start_time = time.time()
-                    egress_response = await livekit_api.egress.start_room_composite_egress(req)
+                    egress_response = (
+                        await livekit_api.egress.start_room_composite_egress(req)
+                    )
                     end_time = time.time()
                     egress_id = egress_response.egress_id
-                    
+
                     logger.info(f"✅ EGRESS STARTED SUCCESSFULLY!")
                     logger.info(f"   - Egress ID: {egress_id}")
                     logger.info(f"   - Request took: {end_time - start_time:.2f}s")
-                    logger.info(f"   - Status: {egress_response.status if hasattr(egress_response, 'status') else 'UNKNOWN'}")
-                    logger.info(f"   - 🎯 EXPECTED FILE LOCATION: gs://{CLOUD_STORAGE_CONFIG['gcs']['bucket_name']}/{filepath}")
+                    logger.info(
+                        f"   - Status: {egress_response.status if hasattr(egress_response, 'status') else 'UNKNOWN'}"
+                    )
+                    logger.info(
+                        f"   - 🎯 EXPECTED FILE LOCATION: gs://{CLOUD_STORAGE_CONFIG['gcs']['bucket_name']}/{filepath}"
+                    )
                     logger.info(f"   - 🕐 FILE SHOULD APPEAR IN GCS AFTER CALL ENDS")
-                    
+
                 except Exception as e:
                     logger.error(f"❌ FAILED TO START EGRESS: {e}")
                     logger.error(f"   - Error type: {type(e).__name__}")
                     logger.error(f"   - Room: {ctx.room.name}")
-                    logger.error(f"   - Bucket: {CLOUD_STORAGE_CONFIG['gcs']['bucket_name']}")
+                    logger.error(
+                        f"   - Bucket: {CLOUD_STORAGE_CONFIG['gcs']['bucket_name']}"
+                    )
                     egress_id = None
                 finally:
                     # Close the API client when done with startup
                     await livekit_api.aclose()
-                
+
         except Exception as e:
             logger.error(f"❌ Failed to start recording: {e}")
             logger.error(f"   Recording will be DISABLED for this session")
@@ -561,21 +711,25 @@ async def entrypoint(ctx: JobContext):
         logger.info("🔇 Recording is DISABLED (ENABLE_RECORDING=false)")
 
     # Add background audio for realistic sound
-    bg_audio_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "bg_noise2.mp3")
+    bg_audio_path = os.path.join(
+        os.path.dirname(os.path.abspath(__file__)), "bg_noise2.mp3"
+    )
     logger.info(f"🎵 Loading background audio from: {bg_audio_path}")
-    
+
     if not os.path.exists(bg_audio_path):
         logger.warning(f"⚠️ Background audio file not found at: {bg_audio_path}")
         # Fallback to builtin ambient sound
         background_audio = BackgroundAudioPlayer(
             ambient_sound=AudioConfig(
                 BuiltinAudioClip.OFFICE_AMBIENCE,
-                volume=BACKGROUND_AUDIO_CONFIG["ambient_volume"]
+                volume=BACKGROUND_AUDIO_CONFIG["ambient_volume"],
             ),
             stream_timeout_ms=BACKGROUND_AUDIO_CONFIG["stream_timeout_ms"],
         )
     else:
-        logger.info(f"✅ Background audio file found, size: {os.path.getsize(bg_audio_path)} bytes")
+        logger.info(
+            f"✅ Background audio file found, size: {os.path.getsize(bg_audio_path)} bytes"
+        )
         background_audio = BackgroundAudioPlayer(
             ambient_sound=AudioConfig(
                 str(bg_audio_path),
@@ -583,7 +737,7 @@ async def entrypoint(ctx: JobContext):
             ),
             stream_timeout_ms=BACKGROUND_AUDIO_CONFIG["stream_timeout_ms"],
         )
-    
+
     try:
         await background_audio.start(room=ctx.room, agent_session=session)
         logger.info("🎵 Background audio started successfully")
@@ -595,7 +749,7 @@ async def entrypoint(ctx: JobContext):
     participant = await ctx.wait_for_participant()
     phone_number = None
     if participant.kind == rtc.ParticipantKind.PARTICIPANT_KIND_SIP:
-        phone_number = participant.attributes.get('sip.phoneNumber', None)
+        phone_number = participant.attributes.get("sip.phoneNumber", None)
         if phone_number:
             logger.info(f"📞 Caller identified with phone number: {phone_number}")
             call_state.user_phone = phone_number
@@ -603,12 +757,13 @@ async def entrypoint(ctx: JobContext):
             if restaurant_agent.current_order_status:
                 restaurant_agent.current_order_status.user_phone = phone_number
     logger.info(f"starting voice assistant for participant {participant.identity}")
-    
+
     # Tell admin portal
-    admin_portal_tasks[participant.sid] = asyncio.create_task(send_call_to_admin_portal(
-        customer_phone_number=phone_number,
-        restaurant_id=menu_data.restaurant_id
-    ))
+    admin_portal_tasks[participant.sid] = asyncio.create_task(
+        send_call_to_admin_portal(
+            customer_phone_number=phone_number, restaurant_id=menu_data.restaurant_id
+        )
+    )
     restaurant_agent.participant_sid = participant.sid
 
     # Store participant identity for transfers
