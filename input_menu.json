@@ -1,0 +1,865 @@
+{
+    "menu_data": {
+        "restaurant_id": "7a993b817eab405c9233eeb86047a077",
+        "restaurant_name": "Todo Empanadas",
+        "combos": [
+            {
+                "id": "combos",
+                "name": "Combos",
+                "items": [
+                    {
+                        "id": "combo_con_todo",
+                        "name": "Combo Con Todo (2 empanadas + papas + refresco)",
+                        "price": 8909.0,
+                        "description": "Incluye 2 empanadas a elegir, papas gauchas y refresco",
+                        "modifiers": [
+                            {
+                                "id": "soda",
+                                "name": "Refresco",
+                                "items": [
+                                    {
+                                        "id": "coca_cola",
+                                        "name": "Coca Cola",
+                                        "price": 0.0
+                                    },
+                                    {
+                                        "id": "coca_cola_light",
+                                        "name": "Coca Cola Light",
+                                        "price": 0.0
+                                    },
+                                    {
+                                        "id": "coca_cola_sin_azucar",
+                                        "name": "Coca Cola Sin Azúcar",
+                                        "price": 0.0
+                                    },
+                                    {
+                                        "id": "manzana",
+                                        "name": "Joya de Manzana",
+                                        "price": 0.0
+                                    },
+                                    {
+                                        "id": "sprite",
+                                        "name": "Sprite",
+                                        "price": 0.0
+                                    },
+                                    {
+                                        "id": "fanta_naranja",
+                                        "name": "Fanta Naranja",
+                                        "price": 0.0
+                                    },
+                                    {
+                                        "id": "agua_natural",
+                                        "name": "Agua Natural",
+                                        "price": 0.0
+                                    }
+                                ],
+                                "required": true,
+                                "max_select": 1,
+                                "min_select": 1
+                            }
+                        ],
+                        "sub_items": [
+                            {
+                                "name": "Empanadas",
+                                "items": [
+                                    {
+                                        "id": "acelga_con_queso",
+                                        "name": "Acelga con Queso",
+                                        "price": 0.0,
+                                        "modifiers": [],
+                                        "description": "Rellena de acelga con queso, parmesano, y cebolla"
+                                    },
+                                    {
+                                        "id": "carne_con_queso",
+                                        "name": "Carne con Queso",
+                                        "price": 0.0,
+                                        "modifiers": [],
+                                        "description": "Rellena de carne tradicional, y queso fundido"
+                                    },
+                                    {
+                                        "id": "carne_dulce",
+                                        "name": "Carne Dulce",
+                                        "price": 0.0,
+                                        "modifiers": [],
+                                        "description": "Rellena de carne con uvas pasas y aceitunas"
+                                    },
+                                    {
+                                        "id": "carne_picante",
+                                        "name": "Carne Picante",
+                                        "price": 0.0,
+                                        "modifiers": [],
+                                        "description": "Rellena de carne tradicional, y un toque de chile en vinagre"
+                                    },
+                                    {
+                                        "id": "carne_tradicional",
+                                        "name": "Carne Tradicional",
+                                        "price": 0.0,
+                                        "modifiers": [],
+                                        "description": "Rellena de carne molida, cebolla, pimientos, y huevo rallado"
+                                    },
+                                    {
+                                        "id": "champiñones_con_queso",
+                                        "name": "Champiñones con Queso",
+                                        "price": 0.0,
+                                        "modifiers": [],
+                                        "description": "Rellena de champiñones guisados, cebolla y queso"
+                                    },
+                                    {
+                                        "id": "chistorra_con_queso",
+                                        "name": "Chistorra con Queso",
+                                        "price": 0.0,
+                                        "modifiers": [],
+                                        "description": "Rellena de chistorra y mezcla de quesos"
+                                    },
+                                    {
+                                        "id": "chorizo_argentino_con_queso",
+                                        "name": "Chorizo Argentino con Queso",
+                                        "price": 0.0,
+                                        "modifiers": [],
+                                        "description": "Rellena de chorizo argentino, pimiento rojo y queso"
+                                    },
+                                    {
+                                        "id": "empanada_quesolovers",
+                                        "name": "Empanada Quesolovers",
+                                        "price": 0.0,
+                                        "modifiers": [],
+                                        "description": "Rellena de mezcla de quesos"
+                                    },
+                                    {
+                                        "id": "empapizza",
+                                        "name": "Empapizza",
+                                        "price": 0.0,
+                                        "modifiers": [],
+                                        "description": "Rellena de salsa de tomate, queso, y un toque de orégano"
+                                    },
+                                    {
+                                        "id": "humita",
+                                        "name": "Humita",
+                                        "price": 0.0,
+                                        "modifiers": [],
+                                        "description": "Rellena de elote, queso y parmesano"
+                                    },
+                                    {
+                                        "id": "jamon_con_queso",
+                                        "name": "Jamón con Queso",
+                                        "price": 0.0,
+                                        "modifiers": [],
+                                        "description": "Rellena de jamón ahumado, queso, y un toque de mantequilla"
+                                    },
+                                    {
+                                        "id": "pepperonni_con_queso",
+                                        "name": "Pepperonni con Queso",
+                                        "price": 0.0,
+                                        "modifiers": [],
+                                        "description": "Rellena de pepperoni, salsa de tomate, y queso crema"
+                                    },
+                                    {
+                                        "id": "rajas_con_queso",
+                                        "name": "Rajas con Queso",
+                                        "price": 0.0,
+                                        "modifiers": [],
+                                        "description": "Rellena de rajas en chile poblano y queso"
+                                    }
+                                ],
+                                "max_select": 2,
+                                "min_select": 2
+                            },
+                            {
+                                "name": "Papas",
+                                "items": [
+                                    {
+                                        "id": "papas_gauchas",
+                                        "name": "Papas Gauchas",
+                                        "price": 0.0,
+                                        "modifiers": [],
+                                        "description": "Papas Gauchas"
+                                    }
+                                ],
+                                "max_select": 1,
+                                "min_select": 1
+                            }
+                        ]
+                    },
+                    {
+                        "id": "combo_goleador",
+                        "name": "Combo Goleador (2 empanadas + ensalada chica + refresco)",
+                        "price": 179.0,
+                        "description": "Incluye 2 empanadas a elegir, ensalada gaucha chica y refresco",
+                        "modifiers": [
+                            {
+                                "id": "soda",
+                                "name": "Refresco",
+                                "items": [
+                                    {
+                                        "id": "coca_cola",
+                                        "name": "Coca Cola",
+                                        "price": 0.0
+                                    },
+                                    {
+                                        "id": "coca_cola_light",
+                                        "name": "Coca Cola Light",
+                                        "price": 0.0
+                                    },
+                                    {
+                                        "id": "coca_cola_sin_azucar",
+                                        "name": "Coca Cola Sin Azúcar",
+                                        "price": 0.0
+                                    },
+                                    {
+                                        "id": "manzana",
+                                        "name": "Joya de Manzana",
+                                        "price": 0.0
+                                    },
+                                    {
+                                        "id": "sprite",
+                                        "name": "Sprite",
+                                        "price": 0.0
+                                    },
+                                    {
+                                        "id": "fanta_naranja",
+                                        "name": "Fanta Naranja",
+                                        "price": 0.0
+                                    },
+                                    {
+                                        "id": "agua_natural",
+                                        "name": "Agua Natural",
+                                        "price": 0.0
+                                    }
+                                ],
+                                "required": true,
+                                "max_select": 1,
+                                "min_select": 1
+                            }
+                        ],
+                        "sub_items": [
+                            {
+                                "name": "Empanadas",
+                                "items": [
+                                    {
+                                        "id": "acelga_con_queso",
+                                        "name": "Acelga con Queso",
+                                        "price": 0.0,
+                                        "modifiers": [],
+                                        "description": "Rellena de acelga con queso, parmesano, y cebolla"
+                                    },
+                                    {
+                                        "id": "carne_con_queso",
+                                        "name": "Carne con Queso",
+                                        "price": 0.0,
+                                        "modifiers": [],
+                                        "description": "Rellena de carne tradicional, y queso fundido"
+                                    },
+                                    {
+                                        "id": "carne_dulce",
+                                        "name": "Carne Dulce",
+                                        "price": 0.0,
+                                        "modifiers": [],
+                                        "description": "Rellena de carne con uvas pasas y aceitunas"
+                                    },
+                                    {
+                                        "id": "carne_picante",
+                                        "name": "Carne Picante",
+                                        "price": 0.0,
+                                        "modifiers": [],
+                                        "description": "Rellena de carne tradicional, y un toque de chile en vinagre"
+                                    },
+                                    {
+                                        "id": "carne_tradicional",
+                                        "name": "Carne Tradicional",
+                                        "price": 0.0,
+                                        "modifiers": [],
+                                        "description": "Rellena de carne molida, cebolla, pimientos, y huevo rallado"
+                                    },
+                                    {
+                                        "id": "champiñones_con_queso",
+                                        "name": "Champiñones con Queso",
+                                        "price": 0.0,
+                                        "modifiers": [],
+                                        "description": "Rellena de champiñones guisados, cebolla y queso"
+                                    },
+                                    {
+                                        "id": "chistorra_con_queso",
+                                        "name": "Chistorra con Queso",
+                                        "price": 0.0,
+                                        "modifiers": [],
+                                        "description": "Rellena de chistorra y mezcla de quesos"
+                                    },
+                                    {
+                                        "id": "chorizo_argentino_con_queso",
+                                        "name": "Chorizo Argentino con Queso",
+                                        "price": 0.0,
+                                        "modifiers": [],
+                                        "description": "Rellena de chorizo argentino, pimiento rojo y queso"
+                                    },
+                                    {
+                                        "id": "empanada_quesolovers",
+                                        "name": "Empanada Quesolovers",
+                                        "price": 0.0,
+                                        "modifiers": [],
+                                        "description": "Rellena de mezcla de quesos"
+                                    },
+                                    {
+                                        "id": "empapizza",
+                                        "name": "Empapizza",
+                                        "price": 0.0,
+                                        "modifiers": [],
+                                        "description": "Rellena de salsa de tomate, queso, y un toque de orégano"
+                                    },
+                                    {
+                                        "id": "humita",
+                                        "name": "Humita",
+                                        "price": 0.0,
+                                        "modifiers": [],
+                                        "description": "Rellena de elote, queso y parmesano"
+                                    },
+                                    {
+                                        "id": "jamon_con_queso",
+                                        "name": "Jamón con Queso",
+                                        "price": 0.0,
+                                        "modifiers": [],
+                                        "description": "Rellena de jamón ahumado, queso, y un toque de mantequilla"
+                                    },
+                                    {
+                                        "id": "pepperonni_con_queso",
+                                        "name": "Pepperonni con Queso",
+                                        "price": 0.0,
+                                        "modifiers": [],
+                                        "description": "Rellena de pepperoni, salsa de tomate, y queso crema"
+                                    },
+                                    {
+                                        "id": "rajas_con_queso",
+                                        "name": "Rajas con Queso",
+                                        "price": 0.0,
+                                        "modifiers": [],
+                                        "description": "Rellena de rajas en chile poblano y queso"
+                                    }
+                                ],
+                                "max_select": 2,
+                                "min_select": 2
+                            },
+                            {
+                                "name": "Ensalada",
+                                "items": [
+                                    {
+                                        "id": "ensalada_gaucha_chica",
+                                        "name": "Ensalada Gaucha Chica",
+                                        "price": 0.0,
+                                        "modifiers": [],
+                                        "description": "Ensalada individual con lechuga, tomate cherry, aguacate, aceitunas y queso Chihuahua"
+                                    }
+                                ],
+                                "max_select": 1,
+                                "min_select": 1
+                            }
+                        ]
+                    },
+                    {
+                        "id": "promocion_media_docena",
+                        "name": "Promoción Media Docena",
+                        "price": 291.0,
+                        "description": "Incluye 6 empanadas a elegir",
+                        "modifiers": [],
+                        "sub_items": [
+                            {
+                                "name": "Empanadas",
+                                "items": [
+                                    {
+                                        "id": "acelga_con_queso",
+                                        "name": "Acelga con Queso",
+                                        "price": 0.0,
+                                        "modifiers": [],
+                                        "description": "Rellena de acelga con queso, parmesano, y cebolla"
+                                    },
+                                    {
+                                        "id": "carne_con_queso",
+                                        "name": "Carne con Queso",
+                                        "price": 0.0,
+                                        "modifiers": [],
+                                        "description": "Rellena de carne tradicional, y queso fundido"
+                                    },
+                                    {
+                                        "id": "carne_dulce",
+                                        "name": "Carne Dulce",
+                                        "price": 0.0,
+                                        "modifiers": [],
+                                        "description": "Rellena de carne con uvas pasas y aceitunas"
+                                    },
+                                    {
+                                        "id": "carne_picante",
+                                        "name": "Carne Picante",
+                                        "price": 0.0,
+                                        "modifiers": [],
+                                        "description": "Rellena de carne tradicional, y un toque de chile en vinagre"
+                                    },
+                                    {
+                                        "id": "carne_tradicional",
+                                        "name": "Carne Tradicional",
+                                        "price": 0.0,
+                                        "modifiers": [],
+                                        "description": "Rellena de carne molida, cebolla, pimientos, y huevo rallado"
+                                    },
+                                    {
+                                        "id": "champiñones_con_queso",
+                                        "name": "Champiñones con Queso",
+                                        "price": 0.0,
+                                        "modifiers": [],
+                                        "description": "Rellena de champiñones guisados, cebolla y queso"
+                                    },
+                                    {
+                                        "id": "chistorra_con_queso",
+                                        "name": "Chistorra con Queso",
+                                        "price": 0.0,
+                                        "modifiers": [],
+                                        "description": "Rellena de chistorra y mezcla de quesos"
+                                    },
+                                    {
+                                        "id": "chorizo_argentino_con_queso",
+                                        "name": "Chorizo Argentino con Queso",
+                                        "price": 0.0,
+                                        "modifiers": [],
+                                        "description": "Rellena de chorizo argentino, pimiento rojo y queso"
+                                    },
+                                    {
+                                        "id": "empanada_quesolovers",
+                                        "name": "Empanada Quesolovers",
+                                        "price": 0.0,
+                                        "modifiers": [],
+                                        "description": "Rellena de mezcla de quesos"
+                                    },
+                                    {
+                                        "id": "empapizza",
+                                        "name": "Empapizza",
+                                        "price": 0.0,
+                                        "modifiers": [],
+                                        "description": "Rellena de salsa de tomate, queso, y un toque de orégano"
+                                    },
+                                    {
+                                        "id": "humita",
+                                        "name": "Humita",
+                                        "price": 0.0,
+                                        "modifiers": [],
+                                        "description": "Rellena de elote, queso y parmesano"
+                                    },
+                                    {
+                                        "id": "jamon_con_queso",
+                                        "name": "Jamón con Queso",
+                                        "price": 0.0,
+                                        "modifiers": [],
+                                        "description": "Rellena de jamón ahumado, queso, y un toque de mantequilla"
+                                    },
+                                    {
+                                        "id": "pepperonni_con_queso",
+                                        "name": "Pepperonni con Queso",
+                                        "price": 0.0,
+                                        "modifiers": [],
+                                        "description": "Rellena de pepperoni, salsa de tomate, y queso crema"
+                                    },
+                                    {
+                                        "id": "rajas_con_queso",
+                                        "name": "Rajas con Queso",
+                                        "price": 0.0,
+                                        "modifiers": [],
+                                        "description": "Rellena de rajas en chile poblano y queso"
+                                    }
+                                ],
+                                "max_select": 6,
+                                "min_select": 6
+                            }
+                        ]
+                    },
+                    {
+                        "id": "promocion_12x10",
+                        "name": "12x10 Empanadas",
+                        "price": 540.0,
+                        "description": "Pagas 10 y te llevas 12 empanadas a elegir",
+                        "modifiers": [],
+                        "sub_items": [
+                            {
+                                "name": "Empanadas",
+                                "items": [
+                                    {
+                                        "id": "acelga_con_queso",
+                                        "name": "Acelga con Queso",
+                                        "price": 0.0,
+                                        "modifiers": [],
+                                        "description": "Rellena de acelga con queso, parmesano, y cebolla"
+                                    },
+                                    {
+                                        "id": "carne_con_queso",
+                                        "name": "Carne con Queso",
+                                        "price": 0.0,
+                                        "modifiers": [],
+                                        "description": "Rellena de carne tradicional, y queso fundido"
+                                    },
+                                    {
+                                        "id": "carne_dulce",
+                                        "name": "Carne Dulce",
+                                        "price": 0.0,
+                                        "modifiers": [],
+                                        "description": "Rellena de carne con uvas pasas y aceitunas"
+                                    },
+                                    {
+                                        "id": "carne_picante",
+                                        "name": "Carne Picante",
+                                        "price": 0.0,
+                                        "modifiers": [],
+                                        "description": "Rellena de carne tradicional, y un toque de chile en vinagre"
+                                    },
+                                    {
+                                        "id": "carne_tradicional",
+                                        "name": "Carne Tradicional",
+                                        "price": 0.0,
+                                        "modifiers": [],
+                                        "description": "Rellena de carne molida, cebolla, pimientos, y huevo rallado"
+                                    },
+                                    {
+                                        "id": "champiñones_con_queso",
+                                        "name": "Champiñones con Queso",
+                                        "price": 0.0,
+                                        "modifiers": [],
+                                        "description": "Rellena de champiñones guisados, cebolla y queso"
+                                    },
+                                    {
+                                        "id": "chistorra_con_queso",
+                                        "name": "Chistorra con Queso",
+                                        "price": 0.0,
+                                        "modifiers": [],
+                                        "description": "Rellena de chistorra y mezcla de quesos"
+                                    },
+                                    {
+                                        "id": "chorizo_argentino_con_queso",
+                                        "name": "Chorizo Argentino con Queso",
+                                        "price": 0.0,
+                                        "modifiers": [],
+                                        "description": "Rellena de chorizo argentino, pimiento rojo y queso"
+                                    },
+                                    {
+                                        "id": "empanada_quesolovers",
+                                        "name": "Empanada Quesolovers",
+                                        "price": 0.0,
+                                        "modifiers": [],
+                                        "description": "Rellena de mezcla de quesos"
+                                    },
+                                    {
+                                        "id": "empapizza",
+                                        "name": "Empapizza",
+                                        "price": 0.0,
+                                        "modifiers": [],
+                                        "description": "Rellena de salsa de tomate, queso, y un toque de orégano"
+                                    },
+                                    {
+                                        "id": "humita",
+                                        "name": "Humita",
+                                        "price": 0.0,
+                                        "modifiers": [],
+                                        "description": "Rellena de elote, queso y parmesano"
+                                    },
+                                    {
+                                        "id": "jamon_con_queso",
+                                        "name": "Jamón con Queso",
+                                        "price": 0.0,
+                                        "modifiers": [],
+                                        "description": "Rellena de jamón ahumado, queso, y un toque de mantequilla"
+                                    },
+                                    {
+                                        "id": "pepperonni_con_queso",
+                                        "name": "Pepperonni con Queso",
+                                        "price": 0.0,
+                                        "modifiers": [],
+                                        "description": "Rellena de pepperoni, salsa de tomate, y queso crema"
+                                    },
+                                    {
+                                        "id": "rajas_con_queso",
+                                        "name": "Rajas con Queso",
+                                        "price": 0.0,
+                                        "modifiers": [],
+                                        "description": "Rellena de rajas en chile poblano y queso"
+                                    }
+                                ],
+                                "max_select": 12,
+                                "min_select": 12
+                            }
+                        ]
+                    }
+                ]
+            }
+        ],
+        "categories": [
+            {
+                "id": "ensaladas",
+                "name": "Ensaladas",
+                "items": [
+                    {
+                        "id": "ensalada_gaucha_grande",
+                        "name": "Ensalada Gaucha Grande",
+                        "price": 250.0,
+                        "description": "Ensalada familiar con lechuga, tomate cherry, aguacate, aceitunas y queso Chihuahua",
+                        "modifiers": [],
+                        "sub_items": []
+                    },
+                    {
+                        "id": "ensalada_gaucha_mediana",
+                        "name": "Ensalada Gaucha Mediana",
+                        "price": 139.0,
+                        "description": "Ensalada en pareja con lechuga, tomate cherry, aguacate, aceitunas y queso Chihuahua",
+                        "modifiers": [],
+                        "sub_items": []
+                    },
+                    {
+                        "id": "ensalada_gaucha_chica",
+                        "name": "Ensalada Gaucha Chica",
+                        "price": 75.0,
+                        "description": "Ensalada individual con lechuga, tomate cherry, aguacate, aceitunas y queso Chihuahua",
+                        "modifiers": [],
+                        "sub_items": []
+                    }
+                ]
+            },
+            {
+                "id": "acompanamientos",
+                "name": "Acompañamientos",
+                "items": [
+                    {
+                        "id": "papas_gauchas",
+                        "name": "Papas Gauchas",
+                        "price": 60.0,
+                        "description": "Papas Gauchas",
+                        "modifiers": [],
+                        "sub_items": []
+                    }
+                ]
+            },
+            {
+                "id": "empanada",
+                "name": "Empanadas individuales",
+                "items": [
+                    {
+                        "id": "rajas_con_queso",
+                        "name": "Rajas con Queso",
+                        "price": 54.0,
+                        "description": "Rellena de rajas en chile poblano y queso",
+                        "modifiers": [],
+                        "sub_items": []
+                    },
+                    {
+                        "id": "pepperonni_con_queso",
+                        "name": "Pepperonni con Queso",
+                        "price": 54.0,
+                        "description": "Rellena de pepperoni, salsa de tomate, y queso crema",
+                        "modifiers": [],
+                        "sub_items": []
+                    },
+                    {
+                        "id": "jamon_con_queso",
+                        "name": "Jamón con Queso",
+                        "price": 54.0,
+                        "description": "Rellena de jamón ahumado, queso, y un toque de mantequilla",
+                        "modifiers": [],
+                        "sub_items": []
+                    },
+                    {
+                        "id": "humita",
+                        "name": "Humita",
+                        "price": 54.0,
+                        "description": "Rellena de elote, queso y parmesano",
+                        "modifiers": [],
+                        "sub_items": []
+                    },
+                    {
+                        "id": "empapizza",
+                        "name": "Empapizza",
+                        "price": 54.0,
+                        "description": "Rellena de salsa de tomate, queso, y un toque de orégano",
+                        "modifiers": [],
+                        "sub_items": []
+                    },
+                    {
+                        "id": "empanada_quesolovers",
+                        "name": "Empanada Quesolovers",
+                        "price": 54.0,
+                        "description": "Rellena de mezcla de quesos",
+                        "modifiers": [],
+                        "sub_items": []
+                    },
+                    {
+                        "id": "chorizo_argentino_con_queso",
+                        "name": "Chorizo Argentino con Queso",
+                        "price": 54.0,
+                        "description": "Rellena de chorizo argentino, pimiento rojo y queso",
+                        "modifiers": [],
+                        "sub_items": []
+                    },
+                    {
+                        "id": "chistorra_con_queso",
+                        "name": "Chistorra con Queso",
+                        "price": 54.0,
+                        "description": "Rellena de chistorra y mezcla de quesos",
+                        "modifiers": [],
+                        "sub_items": []
+                    },
+                    {
+                        "id": "champiñones_con_queso",
+                        "name": "Champiñones con Queso",
+                        "price": 54.0,
+                        "description": "Rellena de champiñones guisados, cebolla y queso",
+                        "modifiers": [],
+                        "sub_items": []
+                    },
+                    {
+                        "id": "carne_tradicional",
+                        "name": "Carne Tradicional",
+                        "price": 54.0,
+                        "description": "Rellena de carne molida, cebolla, pimientos, y huevo rallado",
+                        "modifiers": [],
+                        "sub_items": []
+                    },
+                    {
+                        "id": "carne_picante",
+                        "name": "Carne Picante",
+                        "price": 54.0,
+                        "description": "Rellena de carne tradicional, y un toque de chile en vinagre",
+                        "modifiers": [],
+                        "sub_items": []
+                    },
+                    {
+                        "id": "carne_dulce",
+                        "name": "Carne Dulce",
+                        "price": 54.0,
+                        "description": "Rellena de carne con uvas pasas y aceitunas",
+                        "modifiers": [],
+                        "sub_items": []
+                    },
+                    {
+                        "id": "carne_con_queso",
+                        "name": "Carne con Queso",
+                        "price": 54.0,
+                        "description": "Rellena de carne tradicional, y queso fundido",
+                        "modifiers": [],
+                        "sub_items": []
+                    },
+                    {
+                        "id": "acelga_con_queso",
+                        "name": "Acelga con Queso",
+                        "price": 54.0,
+                        "description": "Rellena de acelga con queso, parmesano, y cebolla",
+                        "modifiers": [],
+                        "sub_items": []
+                    }
+                ]
+            },
+            {
+                "id": "postres",
+                "name": "Postres",
+                "items": [
+                    {
+                        "id": "empanada_eugenio",
+                        "name": "Empanada Eugenio (postre)",
+                        "price": 30.0,
+                        "description": "Mini empanada dulce rellena de una gloria sevillana",
+                        "modifiers": [],
+                        "sub_items": []
+                    },
+                    {
+                        "id": "tiramisu",
+                        "name": "Tiramisú",
+                        "price": 59.0,
+                        "description": "Bizcocho artesanal con café, mascarpone suave y cacao",
+                        "modifiers": [],
+                        "sub_items": []
+                    },
+                    {
+                        "id": "cheesecake_de_membrillo",
+                        "name": "Cheesecake de Membrillo",
+                        "price": 45.0,
+                        "description": "Cheesecake con una capa de dulce de membrillo",
+                        "modifiers": [],
+                        "sub_items": []
+                    },
+                    {
+                        "id": "alfajores",
+                        "name": "Alfajores",
+                        "price": 35.0,
+                        "description": "Dos galletas rellenas de dulce de leche, coco y y nuez",
+                        "modifiers": [],
+                        "sub_items": []
+                    }
+                ]
+            },
+            {
+                "id": "lasana",
+                "name": "Lasaña",
+                "items": [
+                    {
+                        "id": "lasana",
+                        "name": "Lasaña",
+                        "price": 145.0,
+                        "description": "Lasaña",
+                        "modifiers": [],
+                        "sub_items": []
+                    }
+                ]
+            },
+            {
+                "id": "empanada_keto",
+                "name": "Empanada Keto",
+                "items": [
+                    {
+                        "id": "empanada_keto",
+                        "name": "Empanada Keto",
+                        "price": 85.0,
+                        "description": "Empanada hecha con harina de coco y rellena de carne tradicional",
+                        "modifiers": [],
+                        "sub_items": []
+                    }
+                ]
+            },
+            {
+                "id": "aderezos",
+                "name": "Aderezos",
+                "items": [
+                    {
+                        "id": "bolsa_chipotle",
+                        "name": "Bolsa de Chipotle",
+                        "price": 10.0,
+                        "description": "Bolsa de Chipotle",
+                        "modifiers": [],
+                        "sub_items": []
+                    },
+                    {
+                        "id": "bolsa_chimichurri",
+                        "name": "Bolsa Chimichurri",
+                        "price": 10.0,
+                        "description": "Bolsa Chimichurri",
+                        "modifiers": [],
+                        "sub_items": []
+                    },
+                    {
+                        "id": "bolsa_chimi_picante",
+                        "name": "Bolsa Chimi Picante",
+                        "price": 10.0,
+                        "description": "Bolsa Chimi Picante",
+                        "modifiers": [],
+                        "sub_items": []
+                    },
+                    {
+                        "id": "aderezo_aguacate",
+                        "name": "Aderezos de Aguacate 2 oz",
+                        "price": 10.0,
+                        "description": "Aderezos de Aguacate 2 oz",
+                        "modifiers": [],
+                        "sub_items": []
+                    },
+                    {
+                        "id": "aderezo_yogurt",
+                        "name": "Aderezo de Yogurth",
+                        "price": 20.0,
+                        "description": "Aderezo de Yogurth",
+                        "modifiers": [],
+                        "sub_items": []
+                    }
+                ]
+            }
+        ],
+        "modifiers": []
+    }
+}

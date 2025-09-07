@@ -2,7 +2,7 @@
 client<llm> GEMINI_FLASH_2_5 {
   provider "google-ai"
   options {
-    model "gemini-2.5-flash"
+    model "gemini-2.5-flash-preview-05-20"
   }
 }
 
