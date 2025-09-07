@@ -17,6 +17,7 @@ sys.path.append(str(Path(__file__).parent.parent))
 
 from app.config.settings import LOGGING_CONFIG, SILENCED_LOGGERS, HTTP_SERVER_CONFIG
 from app.livekit.entrypoint import run_livekit_agent
+from parse_menu import transform_menu
 
 # Configure logging
 logging.basicConfig(
@@ -85,45 +86,51 @@ async def health():
     return {"status": "healthy", "service": "restaurant-voice-assistant"}
 
 
+@app.get("/menu")
+async def get_menu():
+    """Get the current menu data."""
+    try:
+        menu_file_path = Path(__file__).parent.parent / "menu_data.json"
+        with open(menu_file_path, 'r', encoding='utf-8') as f:
+            menu_data = json.load(f)
+        return menu_data
+    except FileNotFoundError:
+        raise HTTPException(status_code=404, detail="Menu data not found.")
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to read menu data: {str(e)}")
+
+
 @app.post("/webhook/menu-update")
 async def update_menu(menu_update: MenuUpdate):
     """
-    Webhook endpoint to receive new menu data and overwrite menu_data.json
-    
-    Expected payload:
-    {
-        "menu_data": {
-            "restaurant_id": "...",
-            "restaurant_name": "...",
-            "combos": [...],
-            "categories": [...],
-            "modifiers": [...]
-        }
-    }
+    Webhook endpoint to receive new menu data, parse it, and update menu_data.json.
     """
     try:
-        # Get the path to menu_data.json relative to the project root
+        # The Pydantic model already parsed the incoming JSON string into a Python dict.
+        # We can use menu_update.dict() to get it.
+        # Extract the menu_data from the Pydantic model
+        source_data = {"menu_data": menu_update.menu_data}
+        
+        logger.info(f"🔍 DEBUG: Source data keys: {list(source_data.keys())}")
+        logger.info(f"🔍 DEBUG: Menu data keys: {list(menu_update.menu_data.keys())}")
+
+        # Transform the menu data using the logic from parse_menu.py
+        transformed_data = transform_menu(source_data)
+        
+        logger.info(f"🔍 DEBUG: Transformed data keys: {list(transformed_data.keys())}")
+        logger.info(f"🔍 DEBUG: Restaurant name: {transformed_data.get('restaurant_name')}")
+
+        # Save the transformed data to menu_data.json
         menu_file_path = Path(__file__).parent.parent / "menu_data.json"
-        
-        # Validate that the menu data has required fields
-        required_fields = ["restaurant_id", "restaurant_name"]
-        for field in required_fields:
-            if field not in menu_update.menu_data:
-                raise HTTPException(
-                    status_code=400, 
-                    detail=f"Missing required field: {field}"
-                )
-        
-        # Write the new menu data to the file
         with open(menu_file_path, 'w', encoding='utf-8') as f:
-            json.dump(menu_update.menu_data, f, indent=2, ensure_ascii=False)
-        
-        logger.info(f"Menu updated successfully via webhook. Restaurant: {menu_update.menu_data.get('restaurant_name', 'Unknown')}")
+            json.dump(transformed_data, f, indent=2, ensure_ascii=False)
+
+        logger.info(f"[👌👌👌] Menu updated and parsed successfully via webhook.")
         
         return {
             "status": "success",
-            "message": "Menu updated successfully",
-            "restaurant_name": menu_update.menu_data.get("restaurant_name"),
+            "message": "Menu updated and parsed successfully",
+            "restaurant_name": transformed_data.get("restaurant_name"),
             "timestamp": logging.Formatter().formatTime(logging.LogRecord("", 0, "", 0, "", (), None))
         }
         
@@ -238,6 +245,8 @@ def main():
     else:
         print("Usage: python app/main.py [start|dev|web]")
         print("  start - Production mode (HTTP server + LiveKit agent)")
+        print("  dev   - Development mode (LiveKit agent only)")
+        print("  web   - Web server only")
         print("  dev   - Development mode (LiveKit agent only)")
         print("  web   - Web server only")
         sys.exit(1)

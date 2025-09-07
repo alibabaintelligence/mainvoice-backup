@@ -176,11 +176,11 @@ class RestaurantAgent(Agent):
 
     - **PRIORIDAD 1:** Si `is_confirmed` es `true` → Llama a la herramienta `finalize_order_tool` y di: `"¡Listo! En un momento empezamos tu orden. Si el teléfono desde el que nos marcas tiene WhatsApp, ahí te llegará tu ticket. ¡Gracias por tu preferencia!"`
 
-    - **PRIORIDAD 2:** Si `user_name` es `null` → Di: `"Para tu orden, ¿me puedes decir tu nombre?"`
+    - **PRIORIDAD 2:** Si `user_name` es `null` o está vacío (user_name current value: {self.current_order_status.user_name or 'null'}) → Pregunta: `"La orden será a nombre quién?"` ESTO ES VITAL, NO SE PUEDE FINALIZAR LA ORDEN SIN EL NOMBRE DEL CLIENTE.
 
     - **PRIORIDAD 3:** Si `ready_to_confirm` es `true` → Llama directamente a la herramienta `read_order_summary`. (La función ya incluye el mensaje apropiado, no necesitas decir nada más).
 
-    - **PRIORIDAD 4:** Si tiene nombre pero no está listo para confirmar → Di: `"Perfecto, dame un momento, déjame revisar tu orden."` y después, sin esperar respuesta, llama a la herramienta `read_order_summary`.
+    - **PRIORIDAD 4:** Si `user_name` NO es `null` ni está vacío (user_name current value: {self.current_order_status.user_name or 'null'}), pero no está listo para confirmar → Di: `"Perfecto {self.current_order_status.user_name.split(' ')[0] if self.current_order_status.user_name else ''}, dame un momento, déjame revisar tu orden."` y después, sin esperar respuesta, llama a la herramienta `read_order_summary`.
 
 ---
 

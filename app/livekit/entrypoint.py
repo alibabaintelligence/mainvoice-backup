@@ -9,13 +9,14 @@ import pytz
 
 from ..baml_client.sync_client import b
 from ..baml_client.types import Menu, OrderStatus, Conversation, Message
-from app.baml_client.config import set_log_level
 from app.services.admin_portal import (
     send_call_to_admin_portal,
     complete_call_to_admin_portal,
 )
 
-set_log_level("WARN")
+# Set BAML log level using environment variable instead of deprecated function
+import os
+os.environ['BAML_LOG'] = 'WARN'
 
 from livekit.agents import (
     AgentSession,
@@ -65,13 +66,19 @@ def get_settings_path():
 
 def get_agent_status():
     try:
-        with open(get_settings_path(), "r") as f:
+        settings_path = get_settings_path()
+        print(f"🔍 DEBUG: Reading settings from: {settings_path}")
+        with open(settings_path, "r") as f:
             settings = json.load(f)
+        print(f"🔍 DEBUG: Settings loaded: {settings}")
     except FileNotFoundError:
+        print(f"🔍 DEBUG: Settings file not found, defaulting to active")
         return True, None  # Default to active if settings file not found
 
     # Check manual override first
-    if not settings.get("agent_on_service", True):
+    agent_on_service = settings.get("agent_on_service", True)
+    print(f"🔍 DEBUG: agent_on_service value: {agent_on_service}")
+    if not agent_on_service:
         return False, "agent_off_service"
 
     # Check schedule
@@ -106,6 +113,7 @@ async def entrypoint(ctx: JobContext):
     logger.info(f"📞 NEW SESSION [{call_id}]")
 
     agent_is_active, reason = get_agent_status()
+    logger.info(f"🔍 DEBUG: Agent status check - active: {agent_is_active}, reason: {reason}")
     if not agent_is_active:
         logger.info(f"Agent is not active: {reason}")
         session = AgentSession(
@@ -120,12 +128,60 @@ async def entrypoint(ctx: JobContext):
                 ),
             ),
         )
-        await session.say(
-            text="Todo Empanadas Magma Towers ahora está cerrado, gracias por su preferencia.",
-            allow_interruptions=False,
+        
+        # Create a simple agent for the transfer message
+        # Create minimal components for the transfer
+        call_state = CallState()
+        dummy_menu = type('Menu', (), {'restaurant_name': 'Todo Empanadas'})()
+        dummy_validator = type('Validator', (), {})()
+        
+        simple_agent = RestaurantAgent(dummy_menu, call_state, dummy_validator)
+        
+        # Start the session with the simple agent
+        await session.start(
+            agent=simple_agent,
+            room=ctx.room,
         )
+
+        # await session.say(
+        #     text="Todo Empanadas Magma Towers ahora está cerrado, gracias por su preferencia.",
+        #     allow_interruptions=False,
+        # )
+        
+        # Transfer to store's number instead of saying the store is closed
+        try:
+            transfer_response = await simple_agent.transfer_call(
+                reason="agent_disabled",
+                message_to_customer="",
+                transfer_to=None  # Will use default from environment
+            )
+            
+            # Send the transfer response to the user
+            if transfer_response:
+                logger.info(f"📢 Sending transfer response to user: {transfer_response}")
+                await session.say(
+                    text=transfer_response,
+                    allow_interruptions=False,
+                )
+            else:
+                # Fallback message if transfer fails
+                await session.say(
+                    text="Redirigiendo llamada",
+                    allow_interruptions=False,
+                )
+        except Exception as e:
+            logger.error(f"❌ Transfer failed: {e}")
+            # Fallback message if transfer fails
+            await session.say(
+                text="Un momento, te comunico con la tienda.",
+                allow_interruptions=False,
+            )
+        
+        # Wait a moment for the message to be delivered
+        await asyncio.sleep(2)
+        
         # Use proper LiveKit shutdown method instead of session.close()
-        ctx.shutdown(reason="Store is closed")
+        ctx.shutdown(reason="Agent disabled - transferred to store")
         return
 
     # Load menu data - OPTION 1: Use pre-parsed data (recommended)
@@ -197,7 +253,7 @@ async def entrypoint(ctx: JobContext):
 
     # Create STT-LLM-TTS pipeline components
     stt = deepgram.STT(
-        model="nova-2-general",
+        model="nova-3-general",
         language="es-ES",
         smart_format=True,
         punctuate=True,
@@ -213,7 +269,7 @@ async def entrypoint(ctx: JobContext):
     # )
 
     llm = google.LLM(
-        model="gemini-2.5-flash",
+        model="gemini-2.5-flash-preview-05-20",
         temperature=0.0,
     )
     raw_conversation = []
