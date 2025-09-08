@@ -1,0 +1,346 @@
+{
+  "restaurant_id": "todo_empanadas",
+  "restaurant_name": "Todo Empanadas",
+  "combos": [
+    {
+      "id": "combo_con_todo",
+      "name": "Combo Con Todo (2 empanadas + papas + refresco)",
+      "price": 139,
+      "description": "Incluye 2 empanadas a elegir, papas gauchas y refresco",
+      "available_modifiers": [
+        "soda"
+      ],
+      "required_components": [
+        {
+          "type": "empanada",
+          "quantity": 2
+        },
+        {
+          "type": "soda",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "combo_goleador",
+      "name": "Combo Goleador (2 empanadas + ensalada chica + refresco)",
+      "price": 179,
+      "description": "Incluye 2 empanadas a elegir, ensalada gaucha chica y refresco",
+      "available_modifiers": [
+        "soda"
+      ],
+      "required_components": [
+        {
+          "type": "empanada",
+          "quantity": 2
+        },
+        {
+          "type": "soda",
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "promocion_media_docena",
+      "name": "Promoción Media Docena",
+      "price": 291,
+      "description": "Incluye 6 empanadas a elegir",
+      "available_modifiers": [],
+      "required_components": [
+        {
+          "type": "empanada",
+          "quantity": 6
+        }
+      ]
+    },
+    {
+      "id": "promocion_12x10",
+      "name": "12x10 Empanadas",
+      "price": 540,
+      "description": "Pagas 10 y te llevas 12 empanadas a elegir",
+      "available_modifiers": [],
+      "required_components": [
+        {
+          "type": "empanada",
+          "quantity": 12
+        }
+      ]
+    }
+  ],
+  "categories": [
+    {
+      "name": "Combos",
+      "id": "combos",
+      "comment": "Categoria temporal para facilitar validacion, NO son diferentes a los combos listados en la seccion de combos arriba, NO duplicar combos, comparten ID",
+      "items": [
+        {
+          "id": "combo_con_todo",
+          "name": "Combo Con Todo (2 empanadas + papas + refresco)",
+          "price": 139
+        },
+        {
+          "id": "combo_goleador",
+          "name": "Combo Goleador (2 empanadas + ensalada chica + refresco)",
+          "price": 179
+        },
+        {
+          "id": "promocion_media_docena",
+          "name": "Promoción Media Docena",
+          "price": 291
+        },
+        {
+          "id": "promocion_12x10",
+          "name": "12x10 Empanadas",
+          "price": 540
+        }
+      ]
+    },
+    {
+      "name": "Ensaladas",
+      "id": "ensaladas",
+      "items": [
+        {
+          "id": "ensalada_gaucha_chica",
+          "name": "Ensalada Gaucha Chica",
+          "price": 75,
+          "description": "Ensalada individual con lechuga, tomate cherry, aguacate, aceitunas y queso Chihuahua"
+        },
+        {
+          "id": "ensalada_gaucha_mediana",
+          "name": "Ensalada Gaucha Mediana",
+          "price": 139,
+          "description": "Ensalada en pareja con lechuga, tomate cherry, aguacate, aceitunas y queso Chihuahua"
+        },
+        {
+          "id": "ensalada_gaucha_grande",
+          "name": "Ensalada Gaucha Grande",
+          "price": 250,
+          "description": "Ensalada familiar con lechuga, tomate cherry, aguacate, aceitunas y queso Chihuahua"
+        }
+      ]
+    },
+    {
+      "name": "Acompañamientos",
+      "id": "acompanamientos",
+      "items": [
+        {
+          "id": "papas_gauchas",
+          "name": "Papas Gauchas",
+          "price": 60
+        }
+      ]
+    },
+    {
+      "name": "Empanadas individuales",
+      "id": "empanada",
+      "items": [
+        {
+          "id": "acelga_con_queso",
+          "name": "Acelga con Queso",
+          "price": 54,
+          "description": "Rellena de acelga con queso, parmesano, y cebolla"
+        },
+        {
+          "id": "carne_con_queso",
+          "name": "Carne con Queso",
+          "price": 54,
+          "description": "Rellena de carne tradicional, y queso fundido"
+        },
+        {
+          "id": "carne_dulce",
+          "name": "Carne Dulce",
+          "price": 54,
+          "description": "Rellena de carne con uvas pasas y aceitunas"
+        },
+        {
+          "id": "carne_picante",
+          "name": "Carne Picante",
+          "price": 54,
+          "description": "Rellena de carne tradicional, y un toque de chile en vinagre"
+        },
+        {
+          "id": "carne_tradicional",
+          "name": "Carne Tradicional",
+          "price": 54,
+          "description": "Rellena de carne molida, cebolla, pimientos, y huevo rallado"
+        },
+        {
+          "id": "champiñones_con_queso",
+          "name": "Champiñones con Queso",
+          "price": 54,
+          "description": "Rellena de champiñones guisados, cebolla y queso"
+        },
+        {
+          "id": "chistorra_con_queso",
+          "name": "Chistorra con Queso",
+          "price": 54,
+          "description": "Rellena de chistorra y mezcla de quesos"
+        },
+        {
+          "id": "chorizo_argentino_con_queso",
+          "name": "Chorizo Argentino con Queso",
+          "price": 54,
+          "description": "Rellena de chorizo argentino, pimiento rojo y queso"
+        },
+        {
+          "id": "empanada_quesolovers",
+          "name": "Empanada Quesolovers",
+          "price": 54,
+          "comment": "Elegir al pedir empanada de queso",
+          "description": "Rellena de mezcla de quesos"
+        },
+        {
+          "id": "empapizza",
+          "name": "Empapizza",
+          "price": 54,
+          "description": "Rellena de salsa de tomate, queso, y un toque de orégano"
+        },
+        {
+          "id": "humita",
+          "name": "Humita",
+          "price": 54,
+          "description": "Rellena de elote, queso y parmesano"
+        },
+        {
+          "id": "jamon_con_queso",
+          "name": "Jamón con Queso",
+          "price": 54,
+          "description": "Rellena de jamón ahumado, queso, y un toque de mantequilla"
+        },
+        {
+          "id": "pepperonni_con_queso",
+          "name": "Pepperonni con Queso",
+          "price": 54,
+          "description": "Rellena de pepperoni, salsa de tomate, y queso crema"
+        },
+        {
+          "id": "rajas_con_queso",
+          "name": "Rajas con Queso",
+          "price": 54,
+          "description": "Rellena de rajas en chile poblano y queso"
+        }
+      ]
+    },
+    {
+      "name": "Postres",
+      "id": "postres",
+      "items": [
+        {
+          "id": "alfajores",
+          "name": "Alfajores",
+          "price": 35,
+          "description": "Dos galletas rellenas de dulce de leche, coco y y nuez"
+        },
+        {
+          "id": "cheesecake_de_membrillo",
+          "name": "Cheesecake de Membrillo",
+          "price": 45,
+          "description": "Cheesecake con una capa de dulce de membrillo"
+        },
+        {
+          "id": "tiramisu",
+          "name": "Tiramisú",
+          "price": 59,
+          "description": "Bizcocho artesanal con café, mascarpone suave y cacao"
+        },
+        {
+          "id": "empanada_eugenio",
+          "name": "Empanada Eugenio (postre)",
+          "price": 30,
+          "description": "Mini empanada dulce rellena de una gloria sevillana"
+        }
+      ]
+    },
+    {
+      "name": "Lasaña",
+      "id": "lasana",
+      "items": [
+        {
+          "id": "lasana",
+          "name": "Lasaña",
+          "price": 145
+        }
+      ]
+    },
+    {
+      "name": "Empanada Keto",
+      "id": "empanada_keto",
+      "items": [
+        {
+          "id": "empanada_keto",
+          "name": "Empanada Keto",
+          "price": 85,
+          "description": "Empanada hecha con harina de coco y rellena de carne tradicional"
+        }
+      ]
+    },
+    {
+      "name": "Aderezos",
+      "id": "aderezos",
+      "items": [
+        {
+          "id": "aderezo_yogurt",
+          "name": "Aderezo de Yogurth",
+          "price": 20
+        },
+        {
+          "id": "aderezo_aguacate",
+          "name": "Aderezos de Aguacate 2 oz",
+          "price": 10
+        },
+        {
+          "id": "bolsa_chimi_picante",
+          "name": "Bolsa Chimi Picante",
+          "price": 10
+        },
+        {
+          "id": "bolsa_chimichurri",
+          "name": "Bolsa Chimichurri",
+          "price": 10
+        },
+        {
+          "id": "bolsa_chipotle",
+          "name": "Bolsa de Chipotle",
+          "price": 10
+        }
+      ]
+    }
+  ],
+  "modifiers": [
+    {
+      "name": "Refresco",
+      "id": "soda",
+      "options": [
+        {
+          "id": "coca_cola",
+          "name": "Coca Cola"
+        },
+        {
+          "id": "coca_cola_light",
+          "name": "Coca Cola Light"
+        },
+        {
+          "id": "coca_cola_sin_azucar",
+          "name": "Coca Cola Sin Azúcar"
+        },
+        {
+          "id": "manzana",
+          "name": "Joya de Manzana"
+        },
+        {
+          "id": "sprite",
+          "name": "Sprite"
+        },
+        {
+          "id": "fanta_naranja",
+          "name": "Fanta Naranja"
+        },
+        {
+          "id": "agua_natural",
+          "name": "Agua Natural"
+        }
+      ],
+      "comment": "No tiene precio unitario, solo se puede pedir en combos"
+    }
+  ]
+}
